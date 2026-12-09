@@ -39,3 +39,14 @@
 | tecogan_lite_long | Part 2: TecoGAN-lite | 24.26 | 0.8193 | 0.2219 | 0.0523 | 0.0105 |
 | temporal_avg | classical temporal | 26.01 | 0.8735 | 0.3415 | 0.0189 | 0.0066 |
 | temporal_avg_usm | classical temporal | 25.81 | 0.8716 | 0.3276 | 0.0213 | 0.0073 |
+
+### vid4
+
+| method | family | PSNR | SSIM | LPIPS | tLPIPS | flicker |
+|---|---|---|---|---|---|---|
+| bicubic | interpolation | 22.46 | 0.6163 | 0.5280 | 0.0816 | 0.0426 |
+| edsr_lite | single-frame CNN | 22.27 | 0.6063 | 0.4094 | 0.0969 | 0.0399 |
+| edvr_lite | Part 2: EDVR-lite | 22.40 | 0.6137 | 0.4048 | 0.0972 | 0.0395 |
+| prefusion_t0.06 | Part 3: hybrid / pre-fusion | 21.75 | 0.5697 | 0.4650 | 0.0744 | 0.0316 |
+| prepost_t0.06 | Part 3: hybrid / pre-fusion | 21.96 | 0.5825 | 0.4446 | 0.0789 | 0.0330 |
+| tecogan_lite | Part 2: TecoGAN-lite | 21.62 | 0.5704 | 0.4779 | 0.0887 | 0.0395 |

@@ -31,10 +31,14 @@ def main():
     args = ap.parse_args()
 
     rows = {}
-    for clip in ['sintel_b', 'wild']:
-        for path in ([f'results/metrics/summary_{clip}.csv']
-                     + glob.glob(f'results/frames_png/{clip}/*.csv')
-                     + glob.glob(f'results/metrics/extra_*_{clip}.csv')):
+    clips = ['sintel_b', 'wild', 'vid4']
+    for clip in clips:
+        paths = ([f'results/metrics/summary_{clip}.csv']
+                 + glob.glob(f'results/frames_png/{clip}/*.csv')
+                 + glob.glob(f'results/metrics/extra_*_{clip}.csv'))
+        if clip == 'vid4':
+            paths.append('results/metrics/extra_vid4.csv')
+        for path in paths:
             if not os.path.exists(path):
                 continue
             with open(path) as f:
@@ -50,7 +54,7 @@ def main():
     with open(args.out, 'w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['clip', 'method', 'family', 'psnr', 'ssim', 'lpips', 't_lpips', 'flicker'])
-        for clip in ['sintel_b', 'wild']:
+        for clip in clips:
             for key in ORDER:
                 if (clip, key) in rows:
                     r = rows[(clip, key)]
@@ -65,7 +69,7 @@ def main():
                             f'{r["t_lpips"]:.4f}', f'{r["flicker"]:.4f}'])
 
     lines = []
-    for clip in ['sintel_b', 'wild']:
+    for clip in clips:
         lines.append(f'### {clip}\n')
         lines.append('| method | family | PSNR | SSIM | LPIPS | tLPIPS | flicker |')
         lines.append('|---|---|---|---|---|---|---|')

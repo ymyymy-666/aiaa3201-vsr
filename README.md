@@ -25,8 +25,9 @@ is copied from papers.
 
 ## 1. Results at a glance
 
-Both test clips, ×4, five/six metrics, lossless PNG predictions.
-FD = small-sample Frechet distance (see §7); tLPIPS / flicker: lower is better.
+Two in-house test clips and the external four-clip Vid4 benchmark, ×4, five/six
+metrics, lossless PNG predictions. FD = small-sample Frechet distance (see §7);
+tLPIPS / flicker: lower is better.
 
 **`sintel_b`** — 40 frames, 852×480, synthetic bicubic degradation
 
@@ -69,6 +70,17 @@ FD = small-sample Frechet distance (see §7); tLPIPS / flicker: lower is better.
 | Pre-fusion in LR, τ=0.06 | 26.58 | 0.8848 | 0.2399 | 5.91 | **0.0132** | **0.0049** |
 | Pre + post fusion, τ=0.06 | **26.60** | 0.8860 | 0.2392 | 5.72 | 0.0166 | 0.0052 |
 | Learned blender | 26.48 | 0.8864 | 0.2274 | 7.56 | 0.0459 | 0.0094 |
+
+**`Vid4`** — average over four held-out external clips (calendar, city, foliage, walk); no training data
+
+| Method | PSNR↑ | SSIM↑ | LPIPS↓ | tLPIPS↓ | flicker↓ |
+|---|---|---|---|---|---|
+| Bicubic | **22.46** | **0.6163** | 0.5280 | 0.0816 | 0.0426 |
+| EDSR-lite (Part 1) | 22.27 | 0.6063 | 0.4094 | 0.0969 | 0.0399 |
+| EDVR-lite (Part 2a) | 22.40 | 0.6137 | **0.4048** | 0.0972 | 0.0395 |
+| TecoGAN-lite 6k (Part 2b) | 21.62 | 0.5704 | 0.4779 | 0.0887 | 0.0395 |
+| Pre-fusion in LR, τ=0.06 | 21.75 | 0.5697 | 0.4650 | **0.0744** | **0.0316** |
+| Pre + post fusion, τ=0.06 | 21.96 | 0.5825 | 0.4446 | 0.0789 | 0.0330 |
 
 **Take-away.** Temporal fusion is conditional, not a universal win. Fusing neighbours
 *before* upsampling is the best stability/accuracy trade-off on the noisy handheld clip
@@ -118,7 +130,7 @@ CVproject/
 │   ├── build_fid.py              FD column for both clips (ResNet-18 features)
 │   ├── make_deck.py / make_pptx.py / build_video.py   midterm deck + narrated video
 │   └── make_align_figure.py, make_train_curve.py, make_demo_clip.py
-├── data/clips/{bbb,sintel_a,sintel_b,wild,jellyfish}/HR, LR_x4
+├── data/clips/{bbb,sintel_a,sintel_b,wild,jellyfish,vid4_*}/HR, LR_x4
 ├── checkpoints/{edsr_lite_x4_res, edvr_lite_x4, tecogan_lite_x4,
 │                 tecogan_lite_x4_long, blender}.pth
 └── results/
@@ -155,6 +167,7 @@ $env:TORCH_HOME="C:\Users\asus\.cache\torch"
 | train | `sintel_a` (Sintel trailer) | 40 (start 124) | 854×480 | cinematic |
 | test | `sintel_b` | 40 (start 806) | 852×480 | held out, synthetic bicubic ×4 |
 | test | `wild` | 48 (start 8) | 1280×720 | handheld phone footage (mandatory wild clip) |
+| external test | `vid4_calendar`, `vid4_city`, `vid4_foliage`, `vid4_walk` | 41 / 34 / 49 / 47 | standard Vid4 held-out clips | converted to PNG by `scripts/prepare_vid4.py`; no Vid4 frame trains or tunes any model |
 
 Training set = `bbb` + `sintel_a` = **88 frames** (`data/clips/train/HR`).
 
@@ -166,9 +179,11 @@ python -m src.prepare_data --video data/raw/trailer.mp4 --name sintel_b --frames
 python -m src.prepare_data --video "path\to\handheld.mp4" --name wild --frames 48 --start 8
 ```
 
-The official sample sets (REDS-sample, Vimeo-90K-LR) are **not** included: they could
-not be downloaded in the project environment (storage/bandwidth). This is stated as a
-limitation in the report rather than papered over.
+The course sample sets (REDS-sample, Vimeo-90K-LR), large REDS/Vimeo-90K training
+splits, and official pretrained SR checkpoints are **not** included: their original
+download locations were inaccessible in this environment. The four-clip Vid4
+benchmark was added as held-out external test data; this limitation is stated in
+the report rather than papered over.
 
 ## 5. Train
 
@@ -219,6 +234,11 @@ python -m src.run_baselines --lr_dir data/clips/sintel_b/LR_x4 --gt_dir data/cli
 python -m src.run_baselines --lr_dir data/clips/wild/LR_x4 --gt_dir data/clips/wild/HR `
     --out_dir results/frames_png/wild --clip wild `
     --edsr_ckpt checkpoints/edsr_lite_x4_res.pth --ext png
+
+# External Vid4 benchmark: extract test_sets_Vid4_h5.zip, set VID4_H5_ROOT to its
+# Vid4_h5 directory, dump PNGs, then run inference and aggregate extra_vid4.csv.
+python scripts/prepare_vid4.py
+python scripts/eval_vid4.py
 
 # Part 2 inference (EDVR needs the clip LR directory, writes PNG frames)
 python -m src.run_vsr_models --model edvr --ckpt checkpoints/edvr_lite_x4.pth `
@@ -310,9 +330,11 @@ comment box.
 
 1. **Scale.** 88 training frames, models of 0.2–2.8 M parameters, one laptop GPU.
    No number here may be compared with published EDVR / TecoGAN / BasicVSR results.
-2. **Data.** REDS-sample and Vimeo-LR were unavailable, so the benchmark half of the
-   evaluation is a single 40-frame Sintel clip. Adding a real benchmark is the first
-   next step.
+2. **Data.** The course REDS-sample/Vimeo-LR clips, large training splits and
+   official pretrained checkpoints were inaccessible. We added the four-clip Vid4
+   benchmark as held-out external test data, but did not retrain on a large public
+   benchmark; Vid4 numbers therefore show generalization under the same 88-frame
+   training constraint.
 3. **GAN.** TecoGAN-lite is undertrained and uses classical Farneback flow; both
    schedules lose to the L1 baseline, which is reported as a negative result rather
    than tuned away.

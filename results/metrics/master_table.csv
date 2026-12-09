@@ -31,3 +31,9 @@ wild,hybrid_inst_t0.03,Part 3: hybrid / pre-fusion,26.603,0.8869,0.2329,0.0275,0
 wild,hybrid_learned,Part 3: hybrid / pre-fusion,26.476,0.8864,0.2274,0.0459,0.0094
 wild,prefusion_t0.06,Part 3: hybrid / pre-fusion,26.582,0.8848,0.2399,0.0132,0.0049
 wild,prepost_t0.06,Part 3: hybrid / pre-fusion,26.604,0.8860,0.2392,0.0166,0.0052
+vid4,bicubic,interpolation,22.464,0.6163,0.5280,0.0816,0.0426
+vid4,edsr_lite,single-frame CNN,22.266,0.6063,0.4094,0.0969,0.0399
+vid4,edvr_lite,Part 2: EDVR-lite,22.398,0.6137,0.4048,0.0972,0.0395
+vid4,tecogan_lite,Part 2: TecoGAN-lite,21.619,0.5704,0.4779,0.0887,0.0395
+vid4,prefusion_t0.06,Part 3: hybrid / pre-fusion,21.753,0.5697,0.4650,0.0744,0.0316
+vid4,prepost_t0.06,Part 3: hybrid / pre-fusion,21.960,0.5825,0.4446,0.0789,0.0330

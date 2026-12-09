@@ -9,7 +9,7 @@
 | Report source (HTML, generator) | `results/report/AIAA3201_VSR_report.html`, `scripts/make_report.py` |
 | Code + run instructions | this repository, `README.md` |
 | Processed videos (mandatory clips) | `results/videos/{sintel_b,wild}_*.mp4`, `{sintel_b,wild}_compare.mp4` |
-| Full metric dump (16 variants 脳 2 clips) | `results/metrics/master_table.csv` / `.md` |
+| Full metric dump (16 in-house variants + Vid4 aggregate) | `results/metrics/master_table.csv` / `.md` |
 | Midterm checkpoint video (already submitted) | `results/videos/AIAA3201_midterm_checkpoint.mp4` |
 
 Public GitHub repository: https://github.com/ymyymy-666/aiaa3201-vsr
@@ -43,15 +43,17 @@ SR checkpoint anywhere):
   `scripts/make_sr_videos.py`, `scripts/make_report.py` 鈥?evaluation and delivery.
 
 Training data: 88 HR frames (Big Buck Bunny 1080p start 24 + Sintel trailer start 124).
-Test: held-out Sintel segment B (40 frames, synthetic bicubic 脳4) and a self-captured
-handheld 720p clip `wild` (48 frames, the mandatory in-the-wild video). Jellyfish was
-rejected as a test clip because bicubic already reaches 39 dB there.
+Test: held-out Sintel segment B (40 frames, synthetic bicubic x4), a self-captured
+handheld 720p clip `wild` (48 frames, the mandatory in-the-wild video), and the external
+standard Vid4 benchmark (calendar, city, foliage, walk; 34-49 frames each). Jellyfish was
+rejected as a test clip because bicubic already reaches 39 dB there. No Vid4 frame trains
+or tunes any model.
 
 ## 3. Results
 
 All numbers are 脳4 upsampling against HR ground truth, computed on lossless PNG
-predictions (`results/frames_png/`). A full 16-variant 脳 2-clip table with FD and
-flicker is in `results/metrics/master_table.md` and in the report (Tables 1鈥?).
+predictions (`results/frames_png/`). The full 16-variant in-house table with FD and
+flicker, plus the Vid4 aggregate, is in `results/metrics/master_table.md` and in the report.
 
 **Sintel B (synthetic degradation)**
 
@@ -94,8 +96,9 @@ Reading of the ablation:
 
 - 88 training frames and 0.2鈥?.8 M-parameter models; no comparison with published
   EDVR / TecoGAN / BasicVSR numbers is claimed.
-- REDS-sample and Vimeo-LR could not be obtained in this environment, so the
-  benchmark half of the evaluation rests on one 40-frame Sintel clip.
+- The course REDS-sample/Vimeo-LR clips, large REDS/Vimeo-90K splits, and official
+  pretrained checkpoints were inaccessible. Vid4 was added as held-out external test
+  data, but models were still trained only on the 88 local frames.
 - FID is reported as a diagonal-covariance Frechet distance on PCA-24 ResNet-18
   features, because a full covariance is not estimable from 40鈥?8 frames; the value
   is not comparable to published FID.
@@ -108,7 +111,7 @@ Reading of the ablation:
 
 ```
 results/report/AIAA3201_VSR_report.pdf     6-page report (CVPR style)
-results/metrics/master_table.csv/.md       16 methods x 2 clips, all metrics
+results/metrics/master_table.csv/.md       16 in-house methods + Vid4 aggregate, all metrics
 results/metrics/fid_sintel_b.csv, fid_wild.csv
 results/frames_png/<clip>/<method>/        lossless predictions used for every number
 results/figures_final/                     report figures (pareto, bars, qualitative, architecture)

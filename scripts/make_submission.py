@@ -63,8 +63,17 @@ def copytree(src, dst, skip=()):
 def main():
     url = os.environ.get('GITHUB_URL', 'https://github.com/<your-account>/aiaa3201-vsr')
     if os.path.exists(STAGE):
-        shutil.rmtree(STAGE)
-    os.makedirs(STAGE)
+        # Preserve the staged public repository's .git directory; refresh every
+        # other working-tree file from the current project sources.
+        for name in os.listdir(STAGE):
+            if name == '.git':
+                continue
+            p = os.path.join(STAGE, name)
+            if os.path.isdir(p):
+                shutil.rmtree(p)
+            else:
+                os.remove(p)
+    os.makedirs(STAGE, exist_ok=True)
 
     for f in ROOT_FILES:
         p = os.path.join(ROOT, f)
@@ -111,7 +120,7 @@ the repository link is repeated at the end of the abstract, as required.
 
 - Code: src/ and scripts/, with setup, training, evaluation and metric definitions in README.md
 - Trained weights: checkpoints/ (EDSR-lite, EDVR-lite, TecoGAN-lite 6k and 24k, learned blender)
-- Metrics: results/metrics/master_table.md (16 methods x 2 clips: PSNR, SSIM, LPIPS, FD, tLPIPS, flicker)
+- Metrics: results/metrics/master_table.md (16 in-house methods, Vid4 aggregate: PSNR, SSIM, LPIPS, FD, tLPIPS, flicker)
 - Processed SR videos: results/videos/ (per-method clips plus 6-column comparison videos
   wild_compare.mp4 and sintel_b_compare.mp4, each including the ground-truth column)
 - Project page: index.html (open locally or serve from GitHub Pages)
@@ -123,7 +132,8 @@ the repository link is repeated at the end of the abstract, as required.
     if os.path.exists(ZIP):
         os.remove(ZIP)
     with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        for base, _, files in os.walk(STAGE):
+        for base, dirs, files in os.walk(STAGE):
+            dirs[:] = [d for d in dirs if d != '.git']
             for name in files:
                 p = os.path.join(base, name)
                 arc = os.path.relpath(p, os.path.dirname(STAGE))

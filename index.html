@@ -44,7 +44,7 @@ code { background:#f0f4f7; padding:1px 5px; border-radius:5px; font-size:13px; }
   <div class="links">
     <a href="results/report/AIAA3201_VSR_report.pdf">Report (PDF, 6 pages, CVPR style)</a>
     <a href="README.md" class="ghost">Code README</a>
-    <a href="results/metrics/master_table.md" class="ghost">Full result table (16 methods × 2 clips)</a>
+    <a href="results/metrics/master_table.md" class="ghost">Full result table (in-house clips + Vid4 benchmark)</a>
   </div>
 </header>
 
@@ -61,7 +61,8 @@ code { background:#f0f4f7; padding:1px 5px; border-radius:5px; font-size:13px; }
   The central finding: temporal fusion is conditional. On the clean synthetic clip, pre-upsampling
   fusion costs 0.65 dB; on the noisy handheld clip it keeps PSNR and cuts temporal inconsistency
   by 3.5×. Learned alignment (EDVR-lite) is the only mechanism that improves both clips on both
-  distortion and perceptual metrics.
+  distortion and perceptual metrics. On the unseen Vid4 benchmark, learned models stay within
+  0.07 dB of bicubic PSNR while cutting LPIPS by 0.12; fusion buys temporal stability at a PSNR cost.
   </p>
 </section>
 
@@ -121,6 +122,20 @@ code { background:#f0f4f7; padding:1px 5px; border-radius:5px; font-size:13px; }
       </table>
     </figure>
   </div>
+  <figure style="margin-top:14px">
+    <table>
+      <caption>Vid4 external held-out benchmark — average over calendar, city, foliage and walk</caption>
+      <thead><tr><th>Method</th><th>PSNR↑</th><th>SSIM↑</th><th>LPIPS↓</th><th>tLPIPS↓</th><th>flicker↓</th></tr></thead>
+      <tbody>
+        <tr><td>Bicubic</td><td class="best">22.46</td><td class="best">0.6163</td><td>0.5280</td><td>0.0816</td><td>0.0426</td></tr>
+        <tr><td>EDSR-lite</td><td>22.27</td><td>0.6063</td><td>0.4094</td><td>0.0969</td><td>0.0399</td></tr>
+        <tr><td>EDVR-lite</td><td>22.40</td><td>0.6137</td><td class="best">0.4048</td><td>0.0972</td><td>0.0395</td></tr>
+        <tr><td>TecoGAN-lite 6k</td><td>21.62</td><td>0.5704</td><td>0.4779</td><td>0.0887</td><td>0.0395</td></tr>
+        <tr><td>Pre-fusion LR τ=0.06</td><td>21.75</td><td>0.5697</td><td>0.4650</td><td class="best">0.0744</td><td class="best">0.0316</td></tr>
+        <tr><td>Pre + post fusion τ=0.06</td><td>21.96</td><td>0.5825</td><td>0.4446</td><td>0.0789</td><td>0.0330</td></tr>
+      </tbody>
+    </table>
+  </figure>
   <p class="note" style="margin-top:14px">FD is a small-sample diagonal-covariance Fréchet distance on PCA-24 ResNet-18 features;
   a full-covariance FID is ill-posed at 40–48 frames, so FD ranks our own methods but is not comparable to published FID values.
   Full 16-method table with flicker and runtime: <code>results/metrics/master_table.md</code>.</p>
