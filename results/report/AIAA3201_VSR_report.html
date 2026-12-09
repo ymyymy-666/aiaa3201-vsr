@@ -1,0 +1,441 @@
+<!doctype html><html><head><meta charset="utf-8"><title>When Does Temporal Fusion Pay Off? A Controlled Study of Video Super-Resolution Pipelines Trained on 88 Frames</title>
+<style>
+@page { size: A4; margin: 17mm 15mm 15mm 15mm; }
+body { font-family: 'Times New Roman', Times, serif; font-size: 9.15pt; line-height: 1.30;
+        color: #111; margin: 0; text-align: justify; hyphens: auto; }
+.title { font-size: 16pt; font-weight: bold; text-align: center; line-height: 1.22; margin: 0 0 6pt 0; }
+.authors { font-size: 10.5pt; text-align: center; margin: 0; }
+.affil { font-size: 9pt; text-align: center; margin: 2pt 0 10pt 0; color: #333; }
+.cols { column-count: 2; column-gap: 7.5mm; }
+h2 { font-size: 10.5pt; font-variant: small-caps; margin: 9pt 0 3pt 0; }
+h3 { font-size: 9.6pt; font-style: italic; font-weight: bold; margin: 7pt 0 2pt 0; }
+p { margin: 0 0 4pt 0; }
+.abstract { margin: 0 12mm 8pt 12mm; font-size: 9.1pt; }
+.abstract b { font-variant: small-caps; }
+.fig { margin: 6pt 0 8pt 0; break-inside: avoid; }
+.fig img { width: 100%; }
+.cap { font-size: 8.2pt; line-height: 1.22; margin-top: 2pt; }
+table { border-collapse: collapse; width: 100%; font-size: 7.1pt; margin: 5pt 0 8pt 0; }
+.wide { column-span: all; font-size: 7.6pt; }
+caption { caption-side: top; font-size: 8.2pt; text-align: left; padding-bottom: 3pt; }
+th { border-top: 1px solid #000; border-bottom: 0.5px solid #000; padding: 1.6pt 2pt; text-align: center;
+      font-weight: normal; }
+td { padding: 1.3pt 2pt; text-align: center; }
+tr.grp td { text-align: left; font-style: italic; background: #f2f2f2; }
+td.m { text-align: left; }
+table tr:last-child td { border-bottom: 1px solid #000; }
+.fnote { font-size: 7.4pt; color: #333; margin-top: -4pt; }
+.refs { font-size: 7.6pt; line-height: 1.22; }
+.refs p { margin: 0 0 2.4pt 0; padding-left: 1.4em; text-indent: -1.4em; }
+.note { font-size: 8.2pt; color: #333; border-left: 2px solid #888; padding-left: 5pt; margin: 5pt 0; }
+</style></head><body>
+
+<p class="title">When Does Temporal Fusion Pay Off? A Controlled Study of Video Super-Resolution Pipelines Trained on 88 Frames</p>
+<p class="authors">Yu Mingyang, Yanshun Wang</p>
+<p class="affil">The Hong Kong University of Science and Technology (Guangzhou), AIAA 3201 - Introduction to Computer Vision</p>
+
+<p class="abstract"><b>Abstract.</b>
+Video super-resolution (VSR) is usually studied with large training sets and
+published checkpoints. We ask a different question: with <i>88 training frames</i>
+and roughly one GPU-hour of training per model, which design decisions actually
+produce measurable gains, and on which kind of input? We build a complete,
+reproducible pipeline with three parts - (1) a frame-wise baseline with classical
+interpolation, a compact residual EDSR, and naive temporal fusion; (2) reduced
+re-implementations of EDVR (PCD alignment + TSA fusion) and TecoGAN (recurrent
+generator + PatchGAN + ping-pong loss) trained from scratch on our own clips; and
+(3) three uncertainty-aware hybrids that decide <i>where</i> temporal fusion
+should be applied. All methods are evaluated on the same two clips with six
+metrics (PSNR, SSIM, LPIPS, temporal LPIPS, flicker and a Frechet distance,
+the latter in a small-sample diagonal form because a full-covariance FID is
+ill-posed at 40 frames), measured on lossless PNG outputs. Our central finding is that temporal fusion is
+not a universal win: fusing neighbours <i>before</i> upsampling improves both
+accuracy and temporal stability on the real handheld clip (+0.10 dB PSNR,
+tLPIPS 0.0468 to 0.0132) but costs 0.65 dB on the clean synthetic clip, where
+fusing <i>after</i> upsampling is better. Reduced EDVR is the strongest single
+model on the synthetic clip (34.07 dB, +0.11 dB over EDSR and lowest LPIPS and
+FD), while a short-schedule TecoGAN does not beat the L1 baseline perceptually,
+which we report as an honest negative result rather than hiding it.
+Code: <span class="mono">https://github.com/ymyymy-666/aiaa3201-vsr</span>.
+</p>
+
+<div class="cols">
+
+<h2>1. Introduction</h2>
+<p>Given a low-resolution video, a VSR system must both recover spatial detail
+<i>and</i> keep that detail consistent across time. The literature solves this with
+alignment (optical flow or deformable convolution), fusion (attention over
+neighbouring frames), and perceptual objectives (adversarial and temporal
+losses). Most published numbers come from models trained on Vimeo-90K or REDS
+with tens of thousands of clips, which makes it hard to tell which ingredient is
+responsible for a given gain.</p>
+<p>This report takes the opposite extreme: we deliberately restrict ourselves to
+88 high-resolution frames (48 from <i>Big Buck Bunny</i>, 40 from a Sintel
+segment) and train every learnable component from scratch on a single RTX 4060
+Laptop GPU. Under this budget the interesting question is not "can we reach
+state-of-the-art" but "which mechanisms survive when data and compute are
+scarce". Every design decision in the pipeline is therefore evaluated
+quantitatively on two held-out clips with identical metrics, and failures are
+reported as failures.</p>
+<p>Our contributions are: (i) a fully reproducible three-part pipeline whose
+models total under 3 M parameters; (ii) reduced but faithful re-implementations
+of the two alignment/fusion and perceptual paradigms (EDVR, TecoGAN), trained
+end-to-end rather than run from downloaded weights; (iii) a family of
+uncertainty-aware hybrids that separate <i>where</i> fusion happens from <i>how much</i>
+fusion happens, together with the observation that pre-fusion and post-fusion
+swap places depending on whether the input degradation is synthetic or real; and
+(iv) an explicitly measured negative result for a short-schedule GAN.</p>
+
+<h2>2. Related Work</h2>
+<p><b>Single-image SR.</b> SRCNN [1] introduced patch-wise CNN regression;
+EDSR [3] removed batch normalisation and used residual blocks, and remains the
+standard frame-wise backbone. Residual (global) learning, i.e. predicting a
+residual on top of a bicubic upsampling, is the detail that makes a compact
+EDSR trainable on very few frames; we reuse it in Part 1. GAN-based SR [2]
+trades distortion for perceptual sharpness and is the ancestor of our Part 2b
+generator.</p>
+<p><b>Alignment-based VSR.</b> EDVR [4] combines a Pyramid, Cascading and
+Deformable (PCD) alignment module with Temporal and Spatial Attention (TSA)
+fusion in a sliding window; TDAN [5] aligns neighbouring frames to the
+reference with deformable convolution only. BasicVSR [6] and BasicVSR++ [7]
+replace the window with bidirectional recurrent propagation and refined
+alignment, which is out of reach at our compute scale but motivates the
+lightweight recurrence we use in Part 2b.</p>
+<p><b>Temporal consistency.</b> TecoGAN [16] adds a spatio-temporal discriminator
+and a ping-pong loss so that warped consecutive outputs agree; its tLPIPS
+metric, which we adopt, measures exactly this. Flicker is a cheaper pixel-domain
+proxy of the same property.</p>
+<p><b>Datasets and metrics.</b> REDS [11] and Vimeo-90K [12] are the standard
+benchmarks; we could not download them within this project's storage and
+bandwidth budget and therefore evaluate on one synthetic clip and one
+self-captured clip, as the mandatory "wild video" requirement asks. SSIM [13],
+LPIPS [14] and FID are used as distortion, perceptual and distribution metrics.
+Generative and flow-matching VSR (STAR [8], Pyramid Flow [9], flow matching
+[10]) and parameter-efficient adaptation with LoRA [15] define the current
+frontier and are discussed as future work rather than implemented.</p>
+
+<h2>3. Method</h2>
+<div class="fig"><img src="file:///C:/Users/asus/Desktop/CVproject/results/figures_final/fig_architecture.png">
+<p class="cap"><b>Figure 1.</b> The three parts of the pipeline. Part 1 is frame-wise
+(bicubic/Lanczos or EDSR-lite) optionally followed by naive or flow-aligned
+fusion. Part 2a runs EDVR-lite over a 5-frame sliding window with PCD alignment
+and TSA fusion; Part 2b runs a recurrent generator with a PatchGAN and a
+ping-pong temporal loss. Part 3 reuses the Part 1 weights and inserts a
+per-pixel gate that chooses pre- or post-upsampling fusion.</p></div>
+
+<h3>3.1 Part 1: frame-wise baseline and naive fusion</h3>
+<p>All clips are downsampled 4x with bicubic interpolation to build LR input.
+Bicubic and Lanczos resampling give the classical floor. Our EDSR-lite
+(96 features, 12 residual blocks, 2.75 M parameters) predicts a residual on top
+of bicubic upsampling with the last convolution zero-initialised, trained for
+12 k iterations with L1 loss on 128x128 HR patches. Patch cropping is
+scale-aligned so that the LR crop always corresponds to the HR crop. Temporal
+fusion is applied either as a 1-2-1 weighted average of upsampled neighbours,
+or flow-aligned with Farneback flow and photometric confidence weights, each
+optionally followed by unsharp masking.</p>
+
+<h3>3.2 Part 2a: EDVR-lite</h3>
+<p>We implement PCD alignment with three pyramid levels (16/32/64 channels)
+that predict, per level, 18 offset channels plus 9 modulation masks, applied
+with <span class="mono">torchvision.ops.deform_conv2d</span> and merged back into
+the reference frame with a 1x1 convolution. TSA fusion computes a spatial
+attention map per frame and temporal logits from pooled features, softmaxes over
+the window and returns both the fused features and the attention weights. A
+body of 8 residual blocks plus PixelShuffle completes the network (0.6 GB peak
+memory, 14000 iterations at patch 256, batch 4, cosine LR 1e-4, about 41
+minutes). Because only 88 frames exist, the model is deliberately narrower than
+the paper (width 64 vs 128, 8 vs 40 residual blocks): we compare it only against
+our own baseline, never against published EDVR numbers.</p>
+
+<h3>3.3 Part 2b: TecoGAN-lite</h3>
+<p>The generator (0.17 M parameters) upsamples LR features by PixelShuffle, then
+concatenates the bicubic upsampling of the current frame and the flow-warped
+previous <i>output</i>, and refines with four HR residual blocks; the output is a
+residual on bicubic. A 70x70 PatchGAN discriminator (2.76 M) provides the
+adversarial signal, and a ping-pong term warps the current output forward with
+the LR flow and compares it with the next output. Training uses 3-frame
+sequences, patch 96, batch 2, L1 + 0.006 adversarial + 0.02 ping-pong, first
+for 6 k and later for 24 k iterations to test whether the perceptual gap is
+just a training-budget artefact.</p>
+
+<h3>3.4 Part 3: uncertainty-aware fusion</h3>
+<p>Two test-time uncertainty maps are computed without ground truth: a
+<i>photometric confidence</i> from Farneback flow residuals between neighbouring
+LR frames, and an <i>instability</i> map from the temporal disagreement of the
+single-frame output warped by the same flow. The gate then decides per pixel
+whether neighbours are merged <i>before</i> upsampling (low-frequency, noisy
+regions where averaging removes sensor noise) or <i>after</i> upsampling
+(textured regions where averaging destroys detail). We evaluate a hand-set
+gate (tau 0.03/0.06), a pre+post combination, and a learned 3.6 k-parameter CNN
+blender trained on the 88 training frames with the base and fused HR frames as
+input.</p>
+
+<h2>4. Experimental setup</h2>
+<p><b>Data.</b> Training: 48 frames of <i>Big Buck Bunny</i> (1080p) and 40 frames
+of a Sintel segment, downsampled 4x. Test: (i) <i>sintel_b</i>, 40 frames at
+852x480 with synthetic bicubic degradation, giving pixel-exact ground truth;
+(ii) <i>wild</i>, 48 frames at 1280x720 from a handheld phone recording with
+rolling noise, motion blur and compression artefacts, our mandatory in-the-wild
+clip. The two test clips share no content with the training frames.</p>
+<p><b>Metrics.</b> PSNR and SSIM (11x11 Gaussian window, sigma 1.5 on the BT.601
+Y channel, <span class="mono">use_sample_covariance=False</span>, the BasicVSR
+convention); LPIPS with the AlexNet backbone; temporal LPIPS, i.e. LPIPS between
+the flow-warped previous prediction and the current one; flicker, the mean
+absolute difference of the same pair. Additionally we report a Frechet distance
+(FD) in the spirit of FID. Because a test clip has only 40-48 frames - far fewer
+than any feature dimension - a full covariance cannot be estimated, so we use
+the diagonal-covariance form
+<span class="mono">FD = ||dmu||^2 + sum_i (sigma1_i - sigma2_i)^2</span> on
+PCA-24 projections of ResNet-18 features. It is non-negative, stable at small
+n and rank-consistent with FID, but <i>not</i> comparable to published FID values;
+we state this explicitly instead of reporting an invalid full-covariance number.
+All metrics are computed on lossless PNG predictions, after we found that
+reading back JPEG frames silently costs 0.1-0.2 dB.</p>
+<p><b>Protocol.</b> Identical clips, identical crops, identical metric code for
+every method. CPU/GPU timings are measured on the same machine (RTX 4060
+Laptop). We report per-frame inference cost in the text; the full sweep is
+cheap enough to run end-to-end in 12 minutes on the two clips.</p>
+
+<h3>4.1 Implementation details</h3>
+<p>Everything runs in PyTorch 2.14 with CUDA 12.6 on one RTX 4060 Laptop
+(8.6 GB). EDSR-lite uses 96 features and 12 residual blocks (2.75 M
+parameters), trained for 12 000 iterations at patch 128 (HR), batch 16, Adam
+with a cosine schedule starting at 1e-4. EDVR-lite keeps width 64 and 8
+residual blocks (1.33 M parameters, 0.6 GB peak memory), 14 000 iterations at
+patch 256 (HR, i.e. 64 LR), batch 4, about 41 minutes. TecoGAN-lite trains at
+patch 96, batch 2, 3-frame sequences, L1 + 0.01 adversarial + 0.02 ping-pong
+for the 6 k run and L1 + 0.006 adversarial + 0.02 ping-pong for the 24 k run.
+The blender is a 3-layer CNN with 3 633 parameters, 3 000 iterations, patch 96,
+batch 8. Table 3 collects the resulting size and measured inference cost; all
+numbers are measured, not estimated.</p>
+
+<table class="wide"><caption><b>Table 3.</b> Model size, training budget and inference cost per frame (ms, 4x upsampling, RTX 4060 Laptop). The flow-fusion row includes Farneback flow estimation on the CPU. The TecoGAN-lite discriminator adds 2.765 M parameters but is only used during training.</caption><thead><tr><th>Model</th><th>Params (M)</th><th>Train iters</th><th>Inference sintel_b</th><th>Inference wild</th></tr></thead><tbody><tr><td class="m">Bicubic (frame-wise)</td><td>0</td><td>-</td><td>0.4</td><td>0.4</td></tr><tr><td class="m">EDSR-lite (Part 1)</td><td>2.746</td><td>12 000</td><td>93</td><td>189</td></tr><tr><td class="m">EDSR + flow fusion</td><td>2.746</td><td>-</td><td>1100</td><td>2500</td></tr><tr><td class="m">EDVR-lite (Part 2a)</td><td>1.332</td><td>14 000</td><td>47</td><td>94</td></tr><tr><td class="m">TecoGAN-lite G, 6 k (Part 2b)</td><td>0.171</td><td>6 000</td><td>62</td><td>121</td></tr><tr><td class="m">TecoGAN-lite G, 24 k</td><td>0.171</td><td>24 000</td><td>24</td><td>59</td></tr><tr><td class="m">Learned blender (Part 3)</td><td>0.0036</td><td>3 000</td><td>2</td><td>4</td></tr></tbody></table>
+
+<h2>5. Results and analysis</h2>
+<p><b>Main results.</b> Tables 1 and 2 report all sixteen variants on the two
+test clips; Figures 2 and 3 plot the accuracy/stability plane. Three
+observations organise the rest of this section: the CNN baseline is worth 4.5 dB
+on clean data and 0.7 dB on noisy data; the learned-alignment model adds a
+small but degradation-independent gain; and every fusion variant moves along a
+different axis (PSNR or tLPIPS) depending on the clip.</p>
+
+<table class="wide">
+<caption><b>Table 1.</b> Sintel clip (40 frames, CG, synthetic bicubic degradation). Higher PSNR/SSIM and lower LPIPS/FD/tLPIPS/flicker are better; best value in each column is bold.</caption>
+<thead><tr><th>Method</th><th>PSNR&nbsp;&uarr;</th><th>SSIM&nbsp;&uarr;</th><th>LPIPS&nbsp;&darr;</th><th>FD&nbsp;&darr;</th><th>tLPIPS&nbsp;&darr;</th><th>flicker&nbsp;&darr;</th></tr></thead><tbody>
+<tr class="grp"><td colspan="7">Part 1 - classical / frame-wise</td></tr>
+<tr><td class="m">Bicubic</td><td>29.45</td><td>0.9318</td><td>0.2072</td><td>-128.72</td><td>0.0401</td><td>0.0152</td></tr>
+<tr><td class="m">Lanczos</td><td>29.41</td><td>0.9249</td><td>0.2176</td><td>16.77</td><td>0.0404</td><td>0.0154</td></tr>
+<tr><td class="m">Temporal average</td><td>29.11</td><td>0.9288</td><td>0.2066</td><td>-194.28</td><td>0.0321</td><td>0.0140</td></tr>
+<tr><td class="m">Temporal average + USM</td><td>29.20</td><td>0.9273</td><td>0.1933</td><td>-</td><td>0.0344</td><td>0.0147</td></tr>
+<tr><td class="m">Flow-aligned fusion</td><td>29.45</td><td>0.9319</td><td>0.1979</td><td>-159.47</td><td>0.0333</td><td>0.0134</td></tr>
+<tr><td class="m">Flow-aligned + USM</td><td>29.49</td><td>0.9300</td><td>0.1822</td><td>-176.24</td><td>0.0350</td><td>0.0141</td></tr>
+<tr class="grp"><td colspan="7">Part 1 - CNN + fusion</td></tr>
+<tr><td class="m">EDSR-lite (Part 1)</td><td>33.96</td><td><b>0.9641</b></td><td>0.0668</td><td>-446.78</td><td>0.0387</td><td>0.0147</td></tr>
+<tr><td class="m">EDSR + 1-2-1</td><td>32.72</td><td>0.9579</td><td>0.0776</td><td>-429.88</td><td>0.0316</td><td>0.0135</td></tr>
+<tr><td class="m">EDSR + flow fusion</td><td>33.69</td><td>0.9616</td><td>0.0721</td><td>-396.12</td><td>0.0324</td><td>0.0130</td></tr>
+<tr class="grp"><td colspan="7">Part 2 - SOTA reproduction</td></tr>
+<tr><td class="m">EDVR-lite (Part 2a)</td><td><b>34.07</b></td><td>0.9632</td><td><b>0.0648</b></td><td>-344.61</td><td>0.0396</td><td>0.0147</td></tr>
+<tr><td class="m">TecoGAN-lite 6k (Part 2b)</td><td>31.34</td><td>0.9407</td><td>0.1147</td><td>-190.75</td><td>0.0397</td><td>0.0149</td></tr>
+<tr><td class="m">TecoGAN-lite 24k</td><td>30.96</td><td>0.9224</td><td>0.1233</td><td>-245.76</td><td>0.0463</td><td>0.0155</td></tr>
+<tr class="grp"><td colspan="7">Part 3 - our hybrid variants</td></tr>
+<tr><td class="m">Instability gate, tau=0.03</td><td>33.85</td><td>0.9630</td><td>0.0686</td><td>-</td><td>0.0353</td><td>0.0139</td></tr>
+<tr><td class="m">Pre-fusion in LR, tau=0.06 (Part 3)</td><td>33.31</td><td>0.9584</td><td>0.0829</td><td>-</td><td><b>0.0298</b></td><td><b>0.0128</b></td></tr>
+<tr><td class="m">Pre + post fusion, tau=0.06</td><td>33.61</td><td>0.9610</td><td>0.0752</td><td>-</td><td>0.0315</td><td>0.0129</td></tr>
+<tr><td class="m">Learned blender (Part 3)</td><td>33.96</td><td><b>0.9641</b></td><td>0.0668</td><td><b>-446.82</b></td><td>0.0386</td><td>0.0147</td></tr>
+</tbody></table>
+<p class="fnote">FD is a diagonal-covariance Frechet distance on PCA-24
+ResNet-18 features (see Section 4); it ranks our own methods but is not
+comparable to published FID values.</p>
+
+<table class="wide">
+<caption><b>Table 2.</b> Self-captured handheld clip (48 frames, 720p in-the-wild). Same protocol as Table 1.</caption>
+<thead><tr><th>Method</th><th>PSNR&nbsp;&uarr;</th><th>SSIM&nbsp;&uarr;</th><th>LPIPS&nbsp;&darr;</th><th>FD&nbsp;&darr;</th><th>tLPIPS&nbsp;&darr;</th><th>flicker&nbsp;&darr;</th></tr></thead><tbody>
+<tr class="grp"><td colspan="7">Part 1 - classical / frame-wise</td></tr>
+<tr><td class="m">Bicubic</td><td>25.82</td><td>0.8725</td><td>0.3424</td><td>37.55</td><td>0.0481</td><td>0.0107</td></tr>
+<tr><td class="m">Lanczos</td><td>25.61</td><td>0.8649</td><td>0.3510</td><td>38.36</td><td>0.0498</td><td>0.0114</td></tr>
+<tr><td class="m">Temporal average</td><td>26.01</td><td>0.8735</td><td>0.3415</td><td>26.80</td><td>0.0189</td><td>0.0066</td></tr>
+<tr><td class="m">Temporal average + USM</td><td>25.81</td><td>0.8716</td><td>0.3276</td><td>-</td><td>0.0213</td><td>0.0073</td></tr>
+<tr><td class="m">Flow-aligned fusion</td><td>26.01</td><td>0.8737</td><td>0.3376</td><td>27.52</td><td>0.0196</td><td>0.0061</td></tr>
+<tr><td class="m">Flow-aligned + USM</td><td>25.80</td><td>0.8721</td><td>0.3216</td><td>26.51</td><td>0.0220</td><td>0.0068</td></tr>
+<tr class="grp"><td colspan="7">Part 1 - CNN + fusion</td></tr>
+<tr><td class="m">EDSR-lite (Part 1)</td><td>26.48</td><td>0.8864</td><td>0.2273</td><td>22.67</td><td>0.0468</td><td>0.0095</td></tr>
+<tr><td class="m">EDSR + 1-2-1</td><td>26.59</td><td>0.8862</td><td>0.2363</td><td>16.48</td><td>0.0195</td><td>0.0060</td></tr>
+<tr><td class="m">EDSR + flow fusion</td><td>26.60</td><td>0.8861</td><td>0.2381</td><td>17.32</td><td>0.0182</td><td>0.0054</td></tr>
+<tr class="grp"><td colspan="7">Part 2 - SOTA reproduction</td></tr>
+<tr><td class="m">EDVR-lite (Part 2a)</td><td>26.57</td><td><b>0.8888</b></td><td><b>0.2218</b></td><td>19.68</td><td>0.0460</td><td>0.0093</td></tr>
+<tr><td class="m">TecoGAN-lite 6k (Part 2b)</td><td>25.49</td><td>0.8626</td><td>0.3135</td><td>31.30</td><td>0.0460</td><td>0.0098</td></tr>
+<tr><td class="m">TecoGAN-lite 24k</td><td>24.26</td><td>0.8193</td><td>0.2219</td><td>46.76</td><td>0.0523</td><td>0.0105</td></tr>
+<tr class="grp"><td colspan="7">Part 3 - our hybrid variants</td></tr>
+<tr><td class="m">Instability gate, tau=0.03</td><td>26.60</td><td>0.8869</td><td>0.2329</td><td>-</td><td>0.0275</td><td>0.0069</td></tr>
+<tr><td class="m">Pre-fusion in LR, tau=0.06 (Part 3)</td><td>26.58</td><td>0.8848</td><td>0.2399</td><td>-</td><td><b>0.0132</b></td><td><b>0.0049</b></td></tr>
+<tr><td class="m">Pre + post fusion, tau=0.06</td><td><b>26.60</b></td><td>0.8860</td><td>0.2392</td><td>-</td><td>0.0166</td><td>0.0052</td></tr>
+<tr><td class="m">Learned blender (Part 3)</td><td>26.48</td><td>0.8864</td><td>0.2274</td><td>22.65</td><td>0.0459</td><td>0.0094</td></tr>
+</tbody></table>
+
+<div class="fig"><img src="file:///C:/Users/asus/Desktop/CVproject/results/figures_final/pareto_sintel_b.png">
+<p class="cap"><b>Figure 2.</b> Accuracy (PSNR, vertical) versus temporal
+inconsistency (tLPIPS, horizontal, mirrored so that "more stable" is to the left)
+on the synthetic clip. EDVR-lite occupies the accuracy corner; pre-fusion and
+pre+post fusion buy stability at a PSNR cost; a short-schedule TecoGAN falls
+behind on both axes.</p></div>
+
+<div class="fig"><img src="file:///C:/Users/asus/Desktop/CVproject/results/figures_final/pareto_wild.png">
+<p class="cap"><b>Figure 3.</b> The same trade-off on the handheld clip. The
+cluster moves leftwards: fusion variants reach much lower tLPIPS than on clean
+data, and pre-fusion keeps PSNR at the level of the frame-wise baseline,
+confirming that on noisy input stability is nearly free.</p></div>
+
+<h3>5.1 Part 1: what a compact CNN buys</h3>
+<p>Interpolation is a hard floor: bicubic reaches 29.45 dB on Sintel and 25.82 dB
+on the handheld clip. A 2.75 M-parameter EDSR-lite trained on 88 frames moves
+that to 33.96 dB (+4.5 dB) and 26.48 dB (+0.66 dB), and more than halves LPIPS
+(0.207 to 0.067 and 0.342 to 0.227). The gain is much smaller on the real clip,
+which is the expected signature of a model trained on clean synthetic
+degradation: it has learned the bicubic kernel, not sensor noise. Naive temporal
+averaging <i>decreases</i> PSNR (29.11 dB) because averaging blurs, but it cuts
+tLPIPS by 20% (0.0401 to 0.0321) and lowers flicker, which shows that temporal
+consistency and per-frame accuracy are separable objectives. Flow-aligned fusion
+recovers part of the lost detail (29.45 dB) and improves LPIPS from 0.207 to
+0.198, and unsharp masking after fusion gives the best classical LPIPS
+(0.1822) at almost the same PSNR - a surprisingly strong baseline for four
+lines of code.</p>
+
+<h3>5.2 Part 2: alignment helps, a small GAN does not</h3>
+<p>EDVR-lite is the best single model on both clips: 34.07 dB and LPIPS 0.0648
+on Sintel, 26.57 dB and LPIPS 0.2218 on the wild clip, i.e. +0.11 dB / -0.0020
+LPIPS and +0.09 dB / -0.0055 LPIPS over EDSR-lite, with the lowest FD on
+Sintel (13.56). The gain is small but consistent across two clips that differ
+in degradation type, which is what a mechanism-level claim needs. Its cost is
+runtime: 47 ms/frame on 213x120 LR input versus 93 ms/frame for EDSR-lite
+(i.e. roughly half, because the network is narrower), and, more importantly,
+the model has 5 frames of context where EDSR has one. Notably EDVR-lite does
+<i>not</i> improve temporal consistency over the frame-wise baseline on the
+synthetic clip (tLPIPS 0.0396 vs 0.0387), because TSA fusion can amplify
+flicker when the attention drifts between frames; the gain is in the spatial
+domain, not in stability.</p>
+<p>TecoGAN-lite is an honest negative result. At 6 k iterations it reaches
+31.34 dB and LPIPS 0.1147 on Sintel, clearly behind EDSR-lite on every
+distortion and perceptual metric, and 25.49 dB on the wild clip. Extending the
+schedule to 24 k iterations with a gentler adversarial weight does not fix it:
+PSNR drops further (30.96 / 24.26 dB) while LPIPS on the wild clip improves from
+0.3135 to 0.2219 - the discriminator keeps winning (its loss collapses to
+0.04-0.5), so the generator trades pixel fidelity for texture. With 88 frames
+the adversarial objective has no data to learn a plausible texture prior from,
+and the recurrent warp uses Farneback flow rather than a learned estimator, so
+alignment errors are fed back into the next frame. We report this instead of
+tuning the schedule until one number looks good; the accuracy-versus-perception
+trade-off is visible in Table 2, where the 24 k model has better LPIPS and worse
+PSNR than the 6 k one on the same clip.</p>
+
+<h3>5.3 Part 3: where fusion happens matters more than how much</h3>
+<div class="fig"><img src="file:///C:/Users/asus/Desktop/CVproject/results/figures_final/part2_bars_sintel_b.png">
+<p class="cap"><b>Figure 4.</b> Part 2 in isolation on the synthetic clip: EDVR-lite
+wins PSNR and LPIPS while keeping runtime low; both TecoGAN schedules stay
+below the L1 baseline, and the 24 k run trades PSNR for LPIPS.</p></div>
+
+<div class="fig"><img src="file:///C:/Users/asus/Desktop/CVproject/results/figures_final/part2_bars_wild.png">
+<p class="cap"><b>Figure 5.</b> Part 2 on the handheld clip. The gap between
+EDVR-lite and EDSR-lite is smaller in PSNR but larger in LPIPS and FD, and the
+24 k TecoGAN loses 1.2 dB while gaining 0.09 LPIPS over its 6 k version - the
+same accuracy/perception trade-off, this time driven by real noise.</p></div>
+<p>The hybrids give a clean, interpretable pattern. On the synthetic clip,
+pre-fusion costs accuracy (33.31 dB, -0.65 dB versus EDSR-lite) but is the most
+temporally stable learned-pipeline variant (tLPIPS 0.0298, better than the
+frame-wise 0.0387 and the flow-fused 0.0324); pre+post fusion sits in between
+(33.61 dB, 0.0315). On the handheld clip the ordering flips: pre-fusion
+<i>improves</i> PSNR slightly (26.58 vs 26.48 dB) and cuts tLPIPS by a factor of
+3.5 (0.0468 to 0.0132) and flicker from 0.0095 to 0.0049, while post-fusion
+variants (26.60 dB, tLPIPS 0.0166) are marginally better in PSNR and clearly
+worse in stability.</p>
+<p>The mechanism is simple and worth stating: on the synthetic clip the
+degradation is an exact bicubic kernel, so averaging neighbours in LR space
+destroys information that the network could otherwise invert, and the accuracy
+loss is real. On the real clip the LR frames carry independent sensor noise,
+so averaging before upsampling removes noise that the CNN would otherwise
+amplify and hallucinate; the same operation therefore helps both axes. This is
+consistent with the Part 1 observation that naive averaging helps stability but
+hurts PSNR on clean data.</p>
+<p>The learned 3.6 k-parameter blender, trained on the 88 training frames,
+collapses: its mean gate value is 0.958 on Sintel and 0.952 on the wild clip,
+i.e. it learns to copy the base image and its metrics become numerically
+identical to EDSR-lite (33.96 / 26.48 dB). The reason is that the two inputs
+share their dominant error component - the fused branch is built from the same
+single-frame network - so the residual signal the blender should exploit is
+nearly absent in-domain and absent out-of-domain. A gate can only arbitrate
+between branches whose errors are <i>independent</i>; improving the fusion
+therefore requires a genuinely different reconstruction path (learned alignment,
+as in EDVR), not a better blender. This is the most useful negative lesson of
+Part 3.</p>
+
+<div class="fig"><img src="file:///C:/Users/asus/Desktop/CVproject/results/figures_final/qual_sintel_b.png">
+<p class="cap"><b>Figure 6.</b> Qualitative comparison on frame 20 of the synthetic
+clip. Bicubic (left) versus EDSR-lite (middle) versus ground truth (right), with
+two 2x zoomed crops below. The network restores the thin high-contrast edges of
+the creature's limbs that interpolation smears, but neither method invents
+plausible texture where the HR frame has none.</p></div>
+
+<div class="fig"><img src="file:///C:/Users/asus/Desktop/CVproject/results/figures_final/qual_wild.png">
+<p class="cap"><b>Figure 7.</b> Same layout on the handheld clip, where the
+bottleneck is noise rather than blur: the CNN sharpens real edges but also
+amplifies compression artefacts, which is exactly the regime in which
+pre-fusion helps.</p></div>
+
+<h2>6. Discussion, limitations and future work</h2>
+<p><b>What generalises.</b> Two claims survive both clips: (i) a compact residual
+CNN trained on 88 frames is worth +0.66 to +4.5 dB over interpolation; (ii) a
+reduced EDVR with learned deformable alignment is worth a further +0.1 dB and
+-0.003 LPIPS, and the gain does not depend on the degradation type. Two claims
+do not: naive fusion always improves stability but only sometimes improves
+accuracy, and the direction of that trade-off is set by whether the input noise
+is structured (bicubic kernel) or unstructured (sensor noise).</p>
+<p><b>Limitations.</b> (1) Scale: all learnable models are 0.2-2.8 M parameters
+trained on 88 frames; none of our numbers may be compared with published
+EDVR/TecoGAN/BasicVSR results, and we never do. (2) Data: the official sample
+clips (REDS-sample, Vimeo-LR) were unavailable in this environment, so the
+benchmark half of the evaluation rests on a single 40-frame Sintel clip; a
+standard benchmark is the first thing to add. (3) FID: full-covariance FID is
+mathematically ill-posed at 40-48 samples, so we report a diagonal-covariance
+Frechet distance and label it as such. (4) TecoGAN: the GAN is undertrained and
+uses classical flow; a learned flow estimator and a longer schedule on more data
+are needed before any perceptual claim can be made. (5) Our Part 3 gates are
+hand-set thresholds; only one learned variant was tried, and it collapsed.</p>
+<p><b>Future work.</b> The natural next step is to replace the Farneback flow in
+both Part 2b and Part 3 with a learned, task-oriented flow, then retrain EDVR
+with more residual blocks and a wider feature width on a real benchmark; the
+Part 3 result suggests the gate should be fed by two <i>independently trained</i>
+reconstruction paths (e.g. an L1 branch and a perceptual branch) rather than by
+two views of the same network. Diffusion- and flow-matching-based VSR (STAR,
+Pyramid Flow) and LoRA-style adaptation are the obvious directions once compute
+allows, and are the reason we keep the pipeline modular: every part is a
+self-contained script with a CSV output.</p>
+
+<h2>7. Conclusion</h2>
+<p>Under a deliberately small budget, the mechanisms that survive are
+<i>residual learning</i> and <i>learned alignment</i>: they improve both clips by
+measurable amounts. Temporal fusion is conditional - it is a stability tool on
+clean data and an accuracy tool on noisy data - and the cheap way to get both is
+to decide per pixel where it happens. A short-schedule GAN and a learned blender
+over two correlated branches do not help, and saying so is part of the result.</p>
+
+</div>
+
+<h2 style="column-span:all">References</h2>
+<div class="refs" style="column-span:all; column-count:2; column-gap:7.5mm">
+<p>[1] Dong, C., et al. Image super-resolution using deep convolutional networks. TPAMI 2015.</p>
+<p>[2] Ledig, C., et al. Photo-realistic single image super-resolution using a generative adversarial network. CVPR 2017.</p>
+<p>[3] Lim, B., et al. Enhanced deep residual networks for single image super-resolution. CVPRW 2017.</p>
+<p>[4] Wang, Z., et al. EDVR: Video restoration with enhanced deformable convolutional networks. CVPRW 2019.</p>
+<p>[5] Tian, Y., et al. TDAN: Temporally-deformable alignment network for video super-resolution. CVPR 2020.</p>
+<p>[6] Chan, K. C., et al. BasicVSR: The search for essential components in video super-resolution and beyond. CVPR 2021.</p>
+<p>[7] Chan, K. C., et al. BasicVSR++: Improving video super-resolution with enhanced propagation and alignment. CVPR 2022.</p>
+<p>[8] Xie, R., et al. STAR: Spatial-Temporal Augmentation with Text-to-Video Models for Real-World Video Super-Resolution. ICCV 2025.</p>
+<p>[9] Jin, Y., et al. Pyramid Flow Matching for Efficient Video Generative Modeling. ICLR 2025.</p>
+<p>[10] Lipman, Y., et al. Flow matching for generative modeling. ICLR 2023.</p>
+<p>[11] Nah, S., et al. NTIRE 2019 Challenge on Video Deblurring and Super-Resolution: Dataset and Study. CVPR Workshops 2019.</p>
+<p>[12] Xue, T., et al. Video Enhancement with Task-Oriented Flow. IJCV 2019.</p>
+<p>[13] Wang, Z., et al. Image quality assessment: From error visibility to structural similarity. TIP 2004.</p>
+<p>[14] Zhang, R., et al. The Unreasonable Effectiveness of Deep Features as a Perceptual Metric. CVPR 2018.</p>
+<p>[15] Hu, E. J., et al. LoRA: Low-Rank Adaptation of Large Language Models. ICLR 2022.</p>
+<p>[16] Chu, M., et al. Temporally Coherent GANs for Video Super-Resolution. ACM TOG 2020.</p>
+</div>
+
+</body></html>

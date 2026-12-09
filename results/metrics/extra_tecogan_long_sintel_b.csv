@@ -1,0 +1,2 @@
+method,psnr,ssim,lpips,t_lpips,flicker
+tecogan_lite_long,30.962,0.9224,0.1233,0.0463,0.0155

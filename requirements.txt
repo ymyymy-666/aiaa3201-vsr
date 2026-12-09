@@ -1,0 +1,12 @@
+# Verified on Python 3.13 / Windows 11
+torch>=2.4            # CPU build used here: pip install torch --index-url https://download.pytorch.org/whl/cpu
+torchvision
+numpy
+opencv-python-headless
+pillow
+scikit-image
+imageio
+imageio-ffmpeg        # bundles an ffmpeg binary for video writing
+matplotlib
+tqdm
+lpips                 # LPIPS (AlexNet) for perceptual + temporal metrics

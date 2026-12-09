@@ -1,0 +1,33 @@
+clip,method,family,psnr,ssim,lpips,t_lpips,flicker
+sintel_b,bicubic,interpolation,29.446,0.9318,0.2072,0.0401,0.0152
+sintel_b,lanczos,interpolation,29.406,0.9249,0.2176,0.0404,0.0154
+sintel_b,temporal_avg,classical temporal,29.114,0.9288,0.2066,0.0321,0.0140
+sintel_b,temporal_avg_usm,classical temporal,29.203,0.9273,0.1933,0.0344,0.0147
+sintel_b,flow_aligned,classical temporal,29.453,0.9319,0.1979,0.0333,0.0134
+sintel_b,flow_aligned_usm,classical temporal,29.491,0.9300,0.1822,0.0350,0.0141
+sintel_b,edsr_lite,single-frame CNN,33.957,0.9641,0.0668,0.0387,0.0147
+sintel_b,edsr_temporal,CNN + naive fusion,32.724,0.9579,0.0776,0.0316,0.0135
+sintel_b,edsr_flow,CNN + aligned fusion,33.690,0.9616,0.0721,0.0324,0.0130
+sintel_b,edvr_lite,Part 2: EDVR-lite,34.068,0.9632,0.0648,0.0396,0.0147
+sintel_b,tecogan_lite,Part 2: TecoGAN-lite,31.337,0.9407,0.1147,0.0397,0.0149
+sintel_b,tecogan_lite_long,Part 2: TecoGAN-lite,30.962,0.9224,0.1233,0.0463,0.0155
+sintel_b,hybrid_inst_t0.03,Part 3: hybrid / pre-fusion,33.852,0.9630,0.0686,0.0353,0.0139
+sintel_b,hybrid_learned,Part 3: hybrid / pre-fusion,33.957,0.9641,0.0668,0.0386,0.0147
+sintel_b,prefusion_t0.06,Part 3: hybrid / pre-fusion,33.310,0.9584,0.0829,0.0298,0.0128
+sintel_b,prepost_t0.06,Part 3: hybrid / pre-fusion,33.611,0.9610,0.0752,0.0315,0.0129
+wild,bicubic,interpolation,25.821,0.8725,0.3424,0.0481,0.0107
+wild,lanczos,interpolation,25.610,0.8649,0.3510,0.0498,0.0114
+wild,temporal_avg,classical temporal,26.014,0.8735,0.3415,0.0189,0.0066
+wild,temporal_avg_usm,classical temporal,25.808,0.8716,0.3276,0.0213,0.0073
+wild,flow_aligned,classical temporal,26.006,0.8737,0.3376,0.0196,0.0061
+wild,flow_aligned_usm,classical temporal,25.803,0.8721,0.3216,0.0220,0.0068
+wild,edsr_lite,single-frame CNN,26.475,0.8864,0.2273,0.0468,0.0095
+wild,edsr_temporal,CNN + naive fusion,26.595,0.8862,0.2363,0.0195,0.0060
+wild,edsr_flow,CNN + aligned fusion,26.596,0.8861,0.2381,0.0182,0.0054
+wild,edvr_lite,Part 2: EDVR-lite,26.565,0.8888,0.2218,0.0460,0.0093
+wild,tecogan_lite,Part 2: TecoGAN-lite,25.486,0.8626,0.3135,0.0460,0.0098
+wild,tecogan_lite_long,Part 2: TecoGAN-lite,24.263,0.8193,0.2219,0.0523,0.0105
+wild,hybrid_inst_t0.03,Part 3: hybrid / pre-fusion,26.603,0.8869,0.2329,0.0275,0.0069
+wild,hybrid_learned,Part 3: hybrid / pre-fusion,26.476,0.8864,0.2274,0.0459,0.0094
+wild,prefusion_t0.06,Part 3: hybrid / pre-fusion,26.582,0.8848,0.2399,0.0132,0.0049
+wild,prepost_t0.06,Part 3: hybrid / pre-fusion,26.604,0.8860,0.2392,0.0166,0.0052

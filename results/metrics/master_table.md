@@ -1,0 +1,41 @@
+### sintel_b
+
+| method | family | PSNR | SSIM | LPIPS | tLPIPS | flicker |
+|---|---|---|---|---|---|---|
+| bicubic | interpolation | 29.45 | 0.9318 | 0.2072 | 0.0401 | 0.0152 |
+| edsr_flow | CNN + aligned fusion | 33.69 | 0.9616 | 0.0721 | 0.0324 | 0.0130 |
+| edsr_lite | single-frame CNN | 33.96 | 0.9641 | 0.0668 | 0.0387 | 0.0147 |
+| edsr_temporal | CNN + naive fusion | 32.72 | 0.9579 | 0.0776 | 0.0316 | 0.0135 |
+| edvr_lite | Part 2: EDVR-lite | 34.07 | 0.9632 | 0.0648 | 0.0396 | 0.0147 |
+| flow_aligned | classical temporal | 29.45 | 0.9319 | 0.1979 | 0.0333 | 0.0134 |
+| flow_aligned_usm | classical temporal | 29.49 | 0.9300 | 0.1822 | 0.0350 | 0.0141 |
+| hybrid_inst_t0.03 | Part 3: hybrid / pre-fusion | 33.85 | 0.9630 | 0.0686 | 0.0353 | 0.0139 |
+| hybrid_learned | Part 3: hybrid / pre-fusion | 33.96 | 0.9641 | 0.0668 | 0.0386 | 0.0147 |
+| lanczos | interpolation | 29.41 | 0.9249 | 0.2176 | 0.0404 | 0.0154 |
+| prefusion_t0.06 | Part 3: hybrid / pre-fusion | 33.31 | 0.9584 | 0.0829 | 0.0298 | 0.0128 |
+| prepost_t0.06 | Part 3: hybrid / pre-fusion | 33.61 | 0.9610 | 0.0752 | 0.0315 | 0.0129 |
+| tecogan_lite | Part 2: TecoGAN-lite | 31.34 | 0.9407 | 0.1147 | 0.0397 | 0.0149 |
+| tecogan_lite_long | Part 2: TecoGAN-lite | 30.96 | 0.9224 | 0.1233 | 0.0463 | 0.0155 |
+| temporal_avg | classical temporal | 29.11 | 0.9288 | 0.2066 | 0.0321 | 0.0140 |
+| temporal_avg_usm | classical temporal | 29.20 | 0.9273 | 0.1933 | 0.0344 | 0.0147 |
+
+### wild
+
+| method | family | PSNR | SSIM | LPIPS | tLPIPS | flicker |
+|---|---|---|---|---|---|---|
+| bicubic | interpolation | 25.82 | 0.8725 | 0.3424 | 0.0481 | 0.0107 |
+| edsr_flow | CNN + aligned fusion | 26.60 | 0.8861 | 0.2381 | 0.0182 | 0.0054 |
+| edsr_lite | single-frame CNN | 26.48 | 0.8864 | 0.2273 | 0.0468 | 0.0095 |
+| edsr_temporal | CNN + naive fusion | 26.60 | 0.8862 | 0.2363 | 0.0195 | 0.0060 |
+| edvr_lite | Part 2: EDVR-lite | 26.57 | 0.8888 | 0.2218 | 0.0460 | 0.0093 |
+| flow_aligned | classical temporal | 26.01 | 0.8737 | 0.3376 | 0.0196 | 0.0061 |
+| flow_aligned_usm | classical temporal | 25.80 | 0.8721 | 0.3216 | 0.0220 | 0.0068 |
+| hybrid_inst_t0.03 | Part 3: hybrid / pre-fusion | 26.60 | 0.8869 | 0.2329 | 0.0275 | 0.0069 |
+| hybrid_learned | Part 3: hybrid / pre-fusion | 26.48 | 0.8864 | 0.2274 | 0.0459 | 0.0094 |
+| lanczos | interpolation | 25.61 | 0.8649 | 0.3510 | 0.0498 | 0.0114 |
+| prefusion_t0.06 | Part 3: hybrid / pre-fusion | 26.58 | 0.8848 | 0.2399 | 0.0132 | 0.0049 |
+| prepost_t0.06 | Part 3: hybrid / pre-fusion | 26.60 | 0.8860 | 0.2392 | 0.0166 | 0.0052 |
+| tecogan_lite | Part 2: TecoGAN-lite | 25.49 | 0.8626 | 0.3135 | 0.0460 | 0.0098 |
+| tecogan_lite_long | Part 2: TecoGAN-lite | 24.26 | 0.8193 | 0.2219 | 0.0523 | 0.0105 |
+| temporal_avg | classical temporal | 26.01 | 0.8735 | 0.3415 | 0.0189 | 0.0066 |
+| temporal_avg_usm | classical temporal | 25.81 | 0.8716 | 0.3276 | 0.0213 | 0.0073 |

@@ -1,0 +1,28 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# --- Heavy regenerable artifacts (rebuilt by the scripts in scripts/) ---
+data/raw/
+results/frames/
+results/frames_png/
+results/audio/
+results/slides/
+results/figures/
+results/figures_wild/
+results/_vidcheck*.png
+.preview/
+
+# --- OS / editor ---
+Thumbs.db
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# --- submission staging (built by scripts/make_submission.py) ---
+release/
+results/*.zip

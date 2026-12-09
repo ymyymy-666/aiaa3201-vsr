@@ -1,0 +1,16 @@
+method,tag,backbone,fd
+bicubic,wild,resnet50,37.5486
+lanczos,wild,resnet50,38.3584
+edsr_lite,wild,resnet50,22.6668
+temporal_avg,wild,resnet50,26.7976
+flow_aligned,wild,resnet50,27.5218
+flow_aligned_usm,wild,resnet50,26.5085
+edsr_temporal,wild,resnet50,16.4751
+edsr_flow,wild,resnet50,17.3165
+edvr_lite,wild,resnet50,19.6810
+tecogan_lite,wild,resnet50,31.3034
+tecogan_lite_long,wild,resnet50,46.7551
+hybrid_inst,wild,resnet50,17.8613
+prefusion,wild,resnet50,15.2330
+prepost,wild,resnet50,16.7146
+hybrid_learned,wild,resnet50,22.6479

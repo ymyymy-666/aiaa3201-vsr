@@ -1,0 +1,140 @@
+"""Assemble the final Canvas submission zip.
+
+Layout inside the zip (a folder named ``aiaa3201-vsr``):
+
+  README.md, SUBMISSION.md, SUBMISSION_COMMENT.txt, LICENSE, requirements.txt,
+  .gitignore, index.html            project page + submission instructions
+  src/  scripts/                     all training / inference / evaluation code
+  checkpoints/                      five trained weights (final, not ablation)
+  results/metrics/                  CSV metrics + master table
+  results/figures_final/             report figures
+  results/report/                    CVPR-style report (PDF + HTML source)
+  results/videos/                    comparison videos, per-method clips, midterm video
+
+Heavy regenerable material (frame dumps, audio, slides, old jpg figures, raw clips,
+preview cache) is deliberately excluded.
+
+Usage:
+  $env:GITHUB_URL="https://github.com/<your-account>/aiaa3201-vsr"
+  python scripts/make_submission.py
+"""
+import os
+import shutil
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STAGE = os.path.join(ROOT, 'release', 'aiaa3201-vsr')
+ZIP = os.path.join(ROOT, 'results', 'aiaa3201-vsr-submission.zip')
+
+ROOT_FILES = ['README.md', 'SUBMISSION.md', 'LICENSE', 'requirements.txt',
+              '.gitignore', 'index.html']
+
+CHECKPOINTS = ['edsr_lite_x4_res.pth', 'edvr_lite_x4.pth', 'tecogan_lite_x4.pth',
+               'tecogan_lite_x4_long.pth', 'blender.pth']
+
+VIDEO_GROUPS = {
+    'results/videos': [
+        'AIAA3201_midterm_checkpoint.mp4', 'wild_compare.mp4', 'sintel_b_compare.mp4',
+        'wild_bicubic.mp4', 'wild_edsr_lite.mp4', 'wild_edvr_lite.mp4',
+        'wild_tecogan_lite.mp4', 'wild_prefusion_t0.06.mp4',
+        'sintel_b_bicubic.mp4', 'sintel_b_edsr_lite.mp4', 'sintel_b_edvr_lite.mp4',
+        'sintel_b_tecogan_lite.mp4', 'sintel_b_prefusion_t0.06.mp4',
+    ]
+}
+
+METRIC_EXCLUDE = ('_chk.csv', '_smoke_')
+
+
+def copytree(src, dst, skip=()):
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    os.makedirs(dst, exist_ok=True)
+    for name in os.listdir(src):
+        if name in skip:
+            continue
+        s = os.path.join(src, name)
+        d = os.path.join(dst, name)
+        if os.path.isdir(s):
+            shutil.copytree(s, d)
+        elif not any(name.endswith(x) or x in name for x in skip):
+            shutil.copy2(s, d)
+
+
+def main():
+    url = os.environ.get('GITHUB_URL', 'https://github.com/<your-account>/aiaa3201-vsr')
+    if os.path.exists(STAGE):
+        shutil.rmtree(STAGE)
+    os.makedirs(STAGE)
+
+    for f in ROOT_FILES:
+        p = os.path.join(ROOT, f)
+        if os.path.exists(p):
+            shutil.copy2(p, os.path.join(STAGE, f))
+
+    copytree(os.path.join(ROOT, 'src'), os.path.join(STAGE, 'src'))
+    copytree(os.path.join(ROOT, 'scripts'), os.path.join(STAGE, 'scripts'))
+
+    # checkpoints: final models only
+    os.makedirs(os.path.join(STAGE, 'checkpoints'))
+    for f in CHECKPOINTS:
+        p = os.path.join(ROOT, 'checkpoints', f)
+        if os.path.exists(p):
+            shutil.copy2(p, os.path.join(STAGE, 'checkpoints', f))
+
+    # metrics: drop scratch / smoke CSVs
+    os.makedirs(os.path.join(STAGE, 'results', 'metrics'))
+    msrc = os.path.join(ROOT, 'results', 'metrics')
+    for name in os.listdir(msrc):
+        if name.endswith('.csv') and any(x in name for x in METRIC_EXCLUDE):
+            continue
+        if name.endswith(('.csv', '.md')):
+            shutil.copy2(os.path.join(msrc, name), os.path.join(STAGE, 'results', 'metrics', name))
+
+    copytree(os.path.join(ROOT, 'results', 'figures_final'),
+             os.path.join(STAGE, 'results', 'figures_final'))
+    copytree(os.path.join(ROOT, 'results', 'report'),
+             os.path.join(STAGE, 'results', 'report'))
+
+    os.makedirs(os.path.join(STAGE, 'results', 'videos'), exist_ok=True)
+    for _dir, names in VIDEO_GROUPS.items():
+        for f in names:
+            s = os.path.join(ROOT, _dir, f)
+            if os.path.exists(s):
+                shutil.copy2(s, os.path.join(STAGE, 'results', 'videos', f))
+
+    comment = f"""AIAA 3201 - Project 1: Video Super-Resolution (x4)
+Group: Yu Mingyang, Yanshun Wang
+GitHub repository (public): {url}
+
+The report is results/report/AIAA3201_VSR_report.pdf (6 pages, CVPR two-column style);
+the repository link is repeated at the end of the abstract, as required.
+
+- Code: src/ and scripts/, with setup, training, evaluation and metric definitions in README.md
+- Trained weights: checkpoints/ (EDSR-lite, EDVR-lite, TecoGAN-lite 6k and 24k, learned blender)
+- Metrics: results/metrics/master_table.md (16 methods x 2 clips: PSNR, SSIM, LPIPS, FD, tLPIPS, flicker)
+- Processed SR videos: results/videos/ (per-method clips plus 6-column comparison videos
+  wild_compare.mp4 and sintel_b_compare.mp4, each including the ground-truth column)
+- Project page: index.html (open locally or serve from GitHub Pages)
+- Midterm checkpoint video: results/videos/AIAA3201_midterm_checkpoint.mp4
+"""
+    with open(os.path.join(STAGE, 'SUBMISSION_COMMENT.txt'), 'w', encoding='utf-8') as f:
+        f.write(comment)
+
+    if os.path.exists(ZIP):
+        os.remove(ZIP)
+    with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for base, _, files in os.walk(STAGE):
+            for name in files:
+                p = os.path.join(base, name)
+                arc = os.path.relpath(p, os.path.dirname(STAGE))
+                z.write(p, arc)
+
+    size = os.path.getsize(ZIP) / 1e6
+    n = sum(len(files) for _, _, files in os.walk(STAGE))
+    print(f'[done] {ZIP}')
+    print(f'       {n} files, {size:.1f} MB')
+    print(f'       GitHub URL in report/comment: {url}')
+
+
+if __name__ == '__main__':
+    main()
