@@ -55,7 +55,7 @@ def copytree(src, dst, skip=()):
         s = os.path.join(src, name)
         d = os.path.join(dst, name)
         if os.path.isdir(s):
-            shutil.copytree(s, d)
+            shutil.copytree(s, d, ignore=shutil.ignore_patterns(*skip) if skip else None)
         elif not any(name.endswith(x) or x in name for x in skip):
             shutil.copy2(s, d)
 
@@ -100,7 +100,8 @@ def main():
             shutil.copy2(os.path.join(msrc, name), os.path.join(STAGE, 'results', 'metrics', name))
 
     copytree(os.path.join(ROOT, 'results', 'figures_final'),
-             os.path.join(STAGE, 'results', 'figures_final'))
+             os.path.join(STAGE, 'results', 'figures_final'),
+             skip=('_vidcheck.png',))
     copytree(os.path.join(ROOT, 'results', 'report'),
              os.path.join(STAGE, 'results', 'report'))
 
