@@ -10,7 +10,8 @@ FAMILY = {
     'flow_aligned': 'classical temporal', 'flow_aligned_usm': 'classical temporal',
     'edsr_lite': 'single-frame CNN',
     'edsr_temporal': 'CNN + naive fusion', 'edsr_flow': 'CNN + aligned fusion',
-    'edvr_lite': 'Part 2: EDVR-lite', 'tecogan_lite': 'Part 2: TecoGAN-lite',
+    'edvr_lite': 'Part 2: EDVR-lite', 'edvr_official': 'Official EDVR, REDS pretrained',
+    'tecogan_lite': 'Part 2: TecoGAN-lite',
     'tecogan_lite_long': 'Part 2: TecoGAN-lite',
 }
 ORDER = list(FAMILY)

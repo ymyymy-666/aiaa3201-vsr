@@ -15,6 +15,7 @@ NICE = {
     'bicubic': 'Bicubic', 'lanczos': 'Lanczos',
     'edsr_lite': 'EDSR-lite (Part 1)', 'edsr_temporal': 'EDSR + 1-2-1',
     'edsr_flow': 'EDSR + flow fusion', 'edvr_lite': 'EDVR-lite (Part 2a)',
+    'edvr_official': 'EDVR official, REDS pretrained',
     'tecogan_lite': 'TecoGAN-lite 6k (Part 2b)', 'tecogan_lite_long': 'TecoGAN-lite 24k',
     'temporal_avg': 'Temporal average', 'temporal_avg_usm': 'Temporal average + USM',
     'flow_aligned': 'Flow-aligned fusion', 'flow_aligned_usm': 'Flow-aligned + USM',
@@ -114,7 +115,7 @@ def table(rows, fid, clip, caption, label):
 
 def table_external(rows, dataset, label, dataset_name, clip_desc):
     """Average results on an external standard benchmark."""
-    methods = ['bicubic', 'edsr_lite', 'edvr_lite', 'tecogan_lite',
+    methods = ['bicubic', 'edsr_lite', 'edvr_lite', 'edvr_official', 'tecogan_lite',
                'prefusion_t0.06', 'prepost_t0.06']
     vals = {m: rows.get((dataset, m)) for m in methods}
     vals = {m: r for m, r in vals.items() if r}
@@ -297,10 +298,12 @@ and a ping-pong loss so that warped consecutive outputs agree; its tLPIPS
 metric, which we adopt, measures exactly this. Flicker is a cheaper pixel-domain
 proxy of the same property.</p>
 <p><b>Datasets and metrics.</b> REDS [11] and Vimeo-90K [12] are the standard
-benchmarks; the full REDS/Vimeo training splits and course-supplied SSO clips
-were inaccessible in this environment. We therefore evaluate on the in-house
-synthetic and wild clips, plus public held-out Vid4 and REDS4 test clips; no
-external test frame was used for training or tuning. SSIM [13],
+benchmarks; the full Vimeo training split and course-supplied SSO clips were
+inaccessible in this environment. We evaluate on in-house synthetic and wild
+clips, plus public held-out Vid4 and REDS4 test clips. A released OpenMMLab
+EDVR checkpoint trained on REDS is included only as an external comparison row;
+none of our trained models uses external test frames for training or tuning.
+SSIM [13],
 LPIPS [14] and FID are used as distortion, perceptual and distribution metrics.
 Generative and flow-matching VSR (STAR [8], Pyramid Flow [9], flow matching
 [10]) and parameter-efficient adaptation with LoRA [15] define the current
@@ -336,8 +339,9 @@ the window and returns both the fused features and the attention weights. A
 body of 8 residual blocks plus PixelShuffle completes the network (0.6 GB peak
 memory, 14000 iterations at patch 256, batch 4, cosine LR 1e-4, about 41
 minutes). Because only 88 frames exist, the model is deliberately narrower than
-the paper (width 64 vs 128, 8 vs 40 residual blocks): we compare it only against
-our own baseline, never against published EDVR numbers.</p>
+the paper (width 64 vs 128, 8 vs 40 residual blocks). The released REDS-trained
+EDVR checkpoint is reported separately in Tables 3 and 4 as an external
+pretrained reference; our EDVR-lite itself was trained from the 88 local frames.</p>
 
 <h3>3.3 Part 2b: TecoGAN-lite</h3>
 <p>The generator (0.17 M parameters) upsamples LR features by PixelShuffle, then
@@ -429,9 +433,12 @@ comparable to published FID values.</p>
 <p class="fnote">The two external benchmarks show the same perceptual/temporal split, with a
 small distortion difference across datasets. On Vid4, EDVR-lite reduces LPIPS
 from 0.528 to 0.405 while staying within 0.07 dB of bicubic PSNR. On REDS4,
-EDVR-lite is +0.09 dB PSNR and best SSIM, and EDSR/EDVR reduce LPIPS from 0.481
+EDVR-lite is +0.09 dB over bicubic PSNR, and EDSR/EDVR reduce LPIPS from 0.481
 to about 0.365; pre-fusion and pre+post fusion again lower tLPIPS and flicker at
-about 1.1-1.5 dB PSNR cost. This mixed external behavior is consistent with the
+about 1.1-1.5 dB PSNR cost. The REDS-pretrained EDVR reference leads PSNR, SSIM
+and LPIPS on both external benchmarks, confirming the expected gap created by
+large-scale pretraining; nevertheless, our LR-space fusion variants remain lower
+in tLPIPS and flicker. This mixed external behavior is consistent with the
 88-frame training set being the binding constraint rather than a broken
 pipeline.</p>
 
@@ -551,13 +558,14 @@ reduced EDVR with learned deformable alignment is worth a further +0.1 dB and
 do not: naive fusion always improves stability but only sometimes improves
 accuracy, and the direction of that trade-off is set by whether the input noise
 is structured (bicubic kernel) or unstructured (sensor noise).</p>
-<p><b>Limitations.</b> (1) Scale: all learnable models are 0.2-2.8 M parameters
-trained on 88 frames; none of our numbers may be compared with published
-EDVR/TecoGAN/BasicVSR results, and we never do. (2) Data: the course-supplied
-REDS-sample and Vimeo-LR clips, the REDS/Vimeo-90K training splits, and the
-official pretrained checkpoints were inaccessible in this environment; we
+<p><b>Limitations.</b> (1) Scale: all project learnable models are 0.2-2.8 M
+parameters trained on 88 frames; we do not copy published paper metrics. The
+local OpenMMLab EDVR REDS checkpoint is run directly and reported only as an
+external pretrained reference. (2) Data: the course-supplied REDS-sample and
+Vimeo-LR clips and the large Vimeo-90K training split remain inaccessible; we
 therefore added the public Vid4 and REDS4 held-out test benchmarks, but did
-not retrain on a large public benchmark. (3) FID: full-covariance FID is
+not retrain on a large public benchmark. A verified PyTorch TecoGAN official
+checkpoint was not available. (3) FID: full-covariance FID is
 mathematically ill-posed at 40-48 samples, so we report a diagonal-covariance
 Frechet distance and label it as such. (4) TecoGAN: the GAN is undertrained and
 uses classical flow; a learned flow estimator and a longer schedule on more data

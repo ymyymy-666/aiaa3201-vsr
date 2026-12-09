@@ -47,6 +47,7 @@
 | bicubic | interpolation | 22.46 | 0.6163 | 0.5280 | 0.0816 | 0.0426 |
 | edsr_lite | single-frame CNN | 22.27 | 0.6063 | 0.4094 | 0.0969 | 0.0399 |
 | edvr_lite | Part 2: EDVR-lite | 22.40 | 0.6137 | 0.4048 | 0.0972 | 0.0395 |
+| edvr_official | Official EDVR, REDS pretrained | 24.76 | 0.7876 | 0.2808 | 0.1102 | 0.0706 |
 | prefusion_t0.06 | Part 3: hybrid / pre-fusion | 21.75 | 0.5697 | 0.4650 | 0.0744 | 0.0316 |
 | prepost_t0.06 | Part 3: hybrid / pre-fusion | 21.96 | 0.5825 | 0.4446 | 0.0789 | 0.0330 |
 | tecogan_lite | Part 2: TecoGAN-lite | 21.62 | 0.5704 | 0.4779 | 0.0887 | 0.0395 |
@@ -58,6 +59,7 @@
 | bicubic | interpolation | 26.24 | 0.7333 | 0.4812 | 0.3165 | 0.0960 |
 | edsr_lite | single-frame CNN | 26.20 | 0.7343 | 0.3641 | 0.3220 | 0.0946 |
 | edvr_lite | Part 2: EDVR-lite | 26.32 | 0.7367 | 0.3660 | 0.3204 | 0.0943 |
+| edvr_official | Official EDVR, REDS pretrained | 29.62 | 0.8616 | 0.2369 | 0.3312 | 0.1109 |
 | prefusion_t0.06 | Part 3: hybrid / pre-fusion | 24.69 | 0.6697 | 0.4442 | 0.2822 | 0.0777 |
 | prepost_t0.06 | Part 3: hybrid / pre-fusion | 25.08 | 0.6864 | 0.4206 | 0.2883 | 0.0793 |
 | tecogan_lite | Part 2: TecoGAN-lite | 25.02 | 0.6935 | 0.4220 | 0.3249 | 0.0924 |

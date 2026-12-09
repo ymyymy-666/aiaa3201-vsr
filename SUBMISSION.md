@@ -9,7 +9,7 @@
 | Report source (HTML, generator) | `results/report/AIAA3201_VSR_report.html`, `scripts/make_report.py` |
 | Code + run instructions | this repository, `README.md` |
 | Processed videos (mandatory clips) | `results/videos/{sintel_b,wild}_*.mp4`, `{sintel_b,wild}_compare.mp4` |
-| Full metric dump (16 in-house variants + Vid4 / REDS4 aggregates) | `results/metrics/master_table.csv` / `.md` |
+| Full metric dump (16 in-house variants, official EDVR reference, Vid4 / REDS4 aggregates) | `results/metrics/master_table.csv` / `.md` |
 | Midterm checkpoint video (already submitted) | `results/videos/AIAA3201_midterm_checkpoint.mp4` |
 
 Public GitHub repository: https://github.com/ymyymy-666/aiaa3201-vsr
@@ -17,8 +17,9 @@ The same link appears at the end of the report abstract and in the Canvas commen
 
 ## 1. Current approach
 
-Three parts, all trained from scratch on 88 high-resolution frames (no pretrained
-SR checkpoint anywhere):
+The three project parts train from scratch on 88 high-resolution frames. A released
+OpenMMLab EDVR REDS-pretrained checkpoint is evaluated separately as an external
+reference; it is not trained, tuned, or shipped by this project:
 
 | Part | Content |
 |---|---|
@@ -95,11 +96,13 @@ Reading of the ablation:
 
 ## 4. Limitations and next stage
 
-- 88 training frames and 0.2鈥?.8 M-parameter models; no comparison with published
-  EDVR / TecoGAN / BasicVSR numbers is claimed.
-- The course REDS-sample/Vimeo-LR clips, large REDS/Vimeo-90K splits, and official
-  pretrained checkpoints were inaccessible. The public Vid4 and REDS4 held-out benchmarks
-  were added as external test data, but models were still trained only on the 88 local frames.
+- 88 training frames and 0.2-2.8 M-parameter project models; no published paper metric
+  is copied. The local OpenMMLab EDVR REDS checkpoint is run directly and reported as
+  an external pretrained reference, while no compatible verified PyTorch TecoGAN official
+  checkpoint was available.
+- The course REDS-sample/Vimeo-LR clips and large Vimeo-90K training split remain behind
+  SSO. The public Vid4 and REDS4 held-out benchmarks were added as external test data,
+  but all project models were still trained only on the 88 local frames.
 - FID is reported as a diagonal-covariance Frechet distance on PCA-24 ResNet-18
   features, because a full covariance is not estimable from 40鈥?8 frames; the value
   is not comparable to published FID.
@@ -112,7 +115,7 @@ Reading of the ablation:
 
 ```
 results/report/AIAA3201_VSR_report.pdf     6-page report (CVPR style)
-results/metrics/master_table.csv/.md       16 in-house methods + Vid4 / REDS4 aggregates, all metrics
+results/metrics/master_table.csv/.md       16 in-house methods, official EDVR reference, Vid4 / REDS4 aggregates, all metrics
 results/metrics/fid_sintel_b.csv, fid_wild.csv
 results/frames_png/<clip>/<method>/        lossless predictions used for every number
 results/figures_final/                     report figures (pareto, bars, qualitative, architecture)

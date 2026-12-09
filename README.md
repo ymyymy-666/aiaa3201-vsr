@@ -13,6 +13,9 @@ Complete code for the three parts of the project:
   uncertainty maps (photometric confidence, temporal instability) drive a per-pixel
   gate that decides whether neighbouring frames are fused **before** or **after**
   upsampling; plus a learned 3.6 k-parameter blender.
+- **External reference.** The released OpenMMLab EDVR REDS-pretrained checkpoint is
+  evaluated separately on Vid4 and REDS4; it is not trained by this repo and is not
+  included in the shipped trained-model bundle.
 
 Report (6 pages, CVPR style): `results/report/AIAA3201_VSR_report.pdf`
 (sources `results/report/AIAA3201_VSR_report.html`, generator `scripts/make_report.py`).
@@ -75,9 +78,10 @@ tLPIPS / flicker: lower is better.
 
 | Method | PSNR↑ | SSIM↑ | LPIPS↓ | tLPIPS↓ | flicker↓ |
 |---|---|---|---|---|---|
-| Bicubic | **22.46** | **0.6163** | 0.5280 | 0.0816 | 0.0426 |
+| Bicubic | 22.46 | 0.6163 | 0.5280 | 0.0816 | 0.0426 |
 | EDSR-lite (Part 1) | 22.27 | 0.6063 | 0.4094 | 0.0969 | 0.0399 |
-| EDVR-lite (Part 2a) | 22.40 | 0.6137 | **0.4048** | 0.0972 | 0.0395 |
+| EDVR-lite (Part 2a) | 22.40 | 0.6137 | 0.4048 | 0.0972 | 0.0395 |
+| EDVR official, REDS pretrained | **24.76** | **0.7876** | **0.2808** | 0.1102 | 0.0706 |
 | TecoGAN-lite 6k (Part 2b) | 21.62 | 0.5704 | 0.4779 | 0.0887 | 0.0395 |
 | Pre-fusion in LR, τ=0.06 | 21.75 | 0.5697 | 0.4650 | **0.0744** | **0.0316** |
 | Pre + post fusion, τ=0.06 | 21.96 | 0.5825 | 0.4446 | 0.0789 | 0.0330 |
@@ -87,8 +91,9 @@ tLPIPS / flicker: lower is better.
 | Method | PSNR↑ | SSIM↑ | LPIPS↓ | tLPIPS↓ | flicker↓ |
 |---|---|---|---|---|---|
 | Bicubic | 26.24 | 0.7333 | 0.4812 | 0.3165 | 0.0960 |
-| EDSR-lite (Part 1) | 26.20 | 0.7343 | **0.3641** | 0.3220 | 0.0946 |
-| EDVR-lite (Part 2a) | **26.32** | **0.7367** | 0.3660 | 0.3204 | 0.0943 |
+| EDSR-lite (Part 1) | 26.20 | 0.7343 | 0.3641 | 0.3220 | 0.0946 |
+| EDVR-lite (Part 2a) | 26.32 | 0.7367 | 0.3660 | 0.3204 | 0.0943 |
+| EDVR official, REDS pretrained | **29.62** | **0.8616** | **0.2369** | 0.3312 | 0.1109 |
 | TecoGAN-lite 6k (Part 2b) | 25.03 | 0.6935 | 0.4220 | 0.3249 | 0.0924 |
 | Pre-fusion in LR, τ=0.06 | 24.69 | 0.6697 | 0.4442 | **0.2822** | **0.0777** |
 | Pre + post fusion, τ=0.06 | 25.08 | 0.6864 | 0.4206 | 0.2883 | 0.0793 |
@@ -135,6 +140,7 @@ CVproject/
 ├── scripts/
 │   ├── make_report.py            CVPR-style HTML -> PDF report (read CSVs, then render)
 │   ├── make_master_table.py      merge every metric CSV -> master_table.csv / .md
+│   ├── eval_official_edvr.py     released EDVR checkpoint on Vid4 / REDS4 (metric-only)
 │   ├── make_final_figures.py     Pareto / bar / qualitative figures -> figures_final/
 │   ├── make_arch_figure.py       three-part architecture figure
 │   ├── make_sr_videos.py         per-method clips + 6-column comparison videos
@@ -191,15 +197,19 @@ python -m src.prepare_data --video data/raw/trailer.mp4 --name sintel_b --frames
 python -m src.prepare_data --video "path\to\handheld.mp4" --name wild --frames 48 --start 8
 ```
 
-The course sample sets (REDS-sample, Vimeo-90K-LR), large REDS/Vimeo-90K training
-splits, and official pretrained SR checkpoints are **not** included: their original
-download locations were inaccessible in this environment. The public Vid4 and
-REDS4 held-out test benchmarks were added as external test data; no benchmark
-frame trains or tunes any model, and this limitation is stated in the report.
+The course sample sets (REDS-sample, Vimeo-90K-LR) and the large Vimeo-90K training
+split are **not** included; the course downloads remain behind SSO in this
+environment. The public Vid4 and REDS4 held-out test benchmarks were added as
+external test data; no benchmark frame trains or tunes any model, and this
+limitation is stated in the report. The released OpenMMLab EDVR REDS checkpoint is
+used only as an external comparison row; a compatible PyTorch TecoGAN official
+checkpoint was not available from a verified source in this environment.
 
 ## 5. Train
 
-Every model trains from scratch; no pretrained SR checkpoint is used anywhere.
+Every checkpoint shipped under `checkpoints/` trains from scratch on the 88 local
+frames; the separately evaluated official EDVR reference is not trained, tuned, or
+packaged by this repo.
 
 ```powershell
 # Part 1
@@ -256,6 +266,12 @@ python scripts/eval_vid4.py
 # its REDS4_h5 directory, dump PNGs, then aggregate extra_reds4.csv.
 python scripts/prepare_reds4.py
 python scripts/eval_reds4.py
+
+# External EDVR reference: download the OpenMMLab REDS EDVR checkpoint separately,
+# set OFFICIAL_EDVR_CKPT to its local path, then score Vid4 and REDS4 without saving
+# prediction frames. Source: https://download.openmmlab.com/mmediting/restorers/edvr/edvrm_wotsa_x4_8x4_600k_reds_20200522-0570e567.pth
+$env:OFFICIAL_EDVR_CKPT = "path\to\edvrm_wotsa_x4_8x4_600k_reds_20200522-0570e567.pth"
+python scripts/eval_official_edvr.py
 
 # Part 2 inference (EDVR needs the clip LR directory, writes PNG frames)
 python -m src.run_vsr_models --model edvr --ckpt checkpoints/edvr_lite_x4.pth `
@@ -345,13 +361,14 @@ comment box.
 
 ## 9. Honest limitations
 
-1. **Scale.** 88 training frames, models of 0.2–2.8 M parameters, one laptop GPU.
-   No number here may be compared with published EDVR / TecoGAN / BasicVSR results.
-2. **Data.** The course REDS-sample/Vimeo-LR clips, large training splits and
-   official pretrained checkpoints were inaccessible. We added the public Vid4
-   and REDS4 held-out test benchmarks, but did not retrain on a large public
-   benchmark; external numbers therefore show generalization under the same
-   88-frame training constraint.
+1. **Scale.** The project models use 88 training frames, 0.2–2.8 M parameters and
+   one laptop GPU. No published paper metric is copied; the official EDVR row is
+   produced by running the downloaded OpenMMLab checkpoint locally.
+2. **Data.** The course REDS-sample/Vimeo-LR clips and large Vimeo-90K training
+   split remain inaccessible. We added the public Vid4 and REDS4 held-out test
+   benchmarks; project models were not retrained on a large public benchmark.
+   The official EDVR checkpoint is a separate large-scale pretrained reference,
+   while TecoGAN has no verified compatible PyTorch checkpoint in this environment.
 3. **GAN.** TecoGAN-lite is undertrained and uses classical Farneback flow; both
    schedules lose to the L1 baseline, which is reported as a negative result rather
    than tuned away.
