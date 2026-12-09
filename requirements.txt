@@ -11,3 +11,4 @@ matplotlib
 tqdm
 lpips                 # LPIPS (AlexNet) for perceptual + temporal metrics
 h5py                  # optional: read the Vid4 H5 test-set converter in scripts/prepare_vid4.py
+pyarrow               # optional: read the Vimeo-90K triplet proxy parquet shard in scripts/prepare_vimeo90k_proxy.py

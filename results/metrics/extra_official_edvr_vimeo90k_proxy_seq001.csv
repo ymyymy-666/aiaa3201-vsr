@@ -1,0 +1,2 @@
+method,psnr,ssim,lpips,t_lpips,flicker
+edvr_official,20.8419,0.7126,0.2809,0.1286,0.0374

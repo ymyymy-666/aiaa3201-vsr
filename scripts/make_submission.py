@@ -116,12 +116,15 @@ def main():
 Group: Yu Mingyang, Yanshun Wang
 GitHub repository (public): {url}
 
-The report is results/report/AIAA3201_VSR_report.pdf (6 pages, CVPR two-column style);
-the repository link is repeated at the end of the abstract, as required.
+The report is results/report/AIAA3201_VSR_report.pdf (CVPR two-column style, within the
+course 6-8 page range); the repository link is repeated at the end of the abstract, as required.
 
 - Code: src/ and scripts/, with setup, training, evaluation and metric definitions in README.md
 - Trained weights: checkpoints/ (EDSR-lite, EDVR-lite, TecoGAN-lite 6k and 24k, learned blender)
-- Metrics: results/metrics/master_table.md (16 in-house methods, separately evaluated official EDVR reference, Vid4 and REDS4 aggregates: PSNR, SSIM, LPIPS, FD, tLPIPS, flicker)
+- Metrics: results/metrics/master_table.md (16 in-house methods, separately evaluated official
+  EDVR reference, Vid4 / REDS4 / Vimeo triplet-proxy aggregates: PSNR, SSIM, LPIPS, FD, tLPIPS, flicker)
+- The Vimeo row is a locally degraded 24-triplet proxy; the official septuplet SR test archive
+  was unreachable, so proxy numbers are not claimed as official Vimeo SR test results.
 - Processed SR videos: results/videos/ (per-method clips plus 6-column comparison videos
   wild_compare.mp4 and sintel_b_compare.mp4, each including the ground-truth column)
 - Project page: index.html (open locally or serve from GitHub Pages)

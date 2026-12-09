@@ -14,10 +14,10 @@ Complete code for the three parts of the project:
   gate that decides whether neighbouring frames are fused **before** or **after**
   upsampling; plus a learned 3.6 k-parameter blender.
 - **External reference.** The released OpenMMLab EDVR REDS-pretrained checkpoint is
-  evaluated separately on Vid4 and REDS4; it is not trained by this repo and is not
-  included in the shipped trained-model bundle.
+  evaluated separately on Vid4, REDS4 and the Vimeo-90K triplet proxy; it is not trained
+  by this repo and is not included in the shipped trained-model bundle.
 
-Report (6 pages, CVPR style): `results/report/AIAA3201_VSR_report.pdf`
+Report (CVPR style, within the course 6–8 page range): `results/report/AIAA3201_VSR_report.pdf`
 (sources `results/report/AIAA3201_VSR_report.html`, generator `scripts/make_report.py`).
 Full metric dump: `results/metrics/master_table.csv` / `master_table.md`.
 
@@ -28,9 +28,10 @@ is copied from papers.
 
 ## 1. Results at a glance
 
-Two in-house test clips and the external Vid4 / REDS4 benchmarks, ×4, five/six
-metrics, lossless PNG predictions. FD = small-sample Frechet distance (see §7);
-tLPIPS / flicker: lower is better.
+Two in-house test clips, the external Vid4 / REDS4 benchmarks, and a Vimeo-90K
+triplet proxy, ×4, five/six metrics, lossless PNG predictions. FD = small-sample
+Frechet distance (see §7); tLPIPS / flicker: lower is better. The proxy is not the
+official septuplet Vimeo SR test archive.
 
 **`sintel_b`** — 40 frames, 852×480, synthetic bicubic degradation
 
@@ -98,6 +99,20 @@ tLPIPS / flicker: lower is better.
 | Pre-fusion in LR, τ=0.06 | 24.69 | 0.6697 | 0.4442 | **0.2822** | **0.0777** |
 | Pre + post fusion, τ=0.06 | 25.08 | 0.6864 | 0.4206 | 0.2883 | 0.0793 |
 
+**`Vimeo-90K triplet proxy`** — 24 evenly spaced held-out public triplets, HR 448×256,
+LR 112×64 synthesized locally with the MATLAB-style ×4 bicubic kernel; this is a
+distribution proxy, not the official septuplet SR test archive
+
+| Method | PSNR↑ | SSIM↑ | LPIPS↓ | tLPIPS↓ | flicker↓ |
+|---|---|---|---|---|---|
+| Bicubic | 27.36 | 0.8244 | 0.3237 | 0.1051 | 0.0411 |
+| EDSR-lite (Part 1) | 27.75 | 0.8342 | 0.2078 | 0.1104 | 0.0385 |
+| EDVR-lite (Part 2a) | **27.84** | **0.8382** | **0.2029** | 0.1101 | 0.0378 |
+| EDVR official, REDS pretrained | 23.19 | 0.7489 | 0.2627 | 0.1497 | 0.0625 |
+| TecoGAN-lite 6k (Part 2b) | 25.99 | 0.7766 | 0.2913 | 0.1137 | 0.0383 |
+| Pre-fusion in LR, τ=0.06 | 27.07 | 0.8090 | 0.2373 | **0.0769** | **0.0266** |
+| Pre + post fusion, τ=0.06 | 27.39 | 0.8195 | 0.2242 | 0.0854 | 0.0283 |
+
 **Take-away.** Temporal fusion is conditional, not a universal win. Fusing neighbours
 *before* upsampling is the best stability/accuracy trade-off on the noisy handheld clip
 (PSNR 26.48 → 26.58, tLPIPS 0.0468 → 0.0132) but costs 0.65 dB on the clean synthetic
@@ -140,7 +155,9 @@ CVproject/
 ├── scripts/
 │   ├── make_report.py            CVPR-style HTML -> PDF report (read CSVs, then render)
 │   ├── make_master_table.py      merge every metric CSV -> master_table.csv / .md
-│   ├── eval_official_edvr.py     released EDVR checkpoint on Vid4 / REDS4 (metric-only)
+│   ├── eval_official_edvr.py     released EDVR checkpoint on Vid4 / REDS4 / proxy (metric-only)
+│   ├── prepare_vimeo90k_proxy.py  public triplet shard -> project PNG layout + manifest
+│   ├── eval_vimeo90k_proxy.py    selected-method proxy metrics, predictions deleted after scoring
 │   ├── make_final_figures.py     Pareto / bar / qualitative figures -> figures_final/
 │   ├── make_arch_figure.py       three-part architecture figure
 │   ├── make_sr_videos.py         per-method clips + 6-column comparison videos
@@ -185,7 +202,8 @@ $env:TORCH_HOME="C:\Users\asus\.cache\torch"
 | test | `sintel_b` | 40 (start 806) | 852×480 | held out, synthetic bicubic ×4 |
 | test | `wild` | 48 (start 8) | 1280×720 | handheld phone footage (mandatory wild clip) |
 | external test | `vid4_calendar`, `vid4_city`, `vid4_foliage`, `vid4_walk` | 41 / 34 / 49 / 47 | standard Vid4 held-out clips | converted to PNG by `scripts/prepare_vid4.py`; no Vid4 frame trains or tunes any model |
-| external test | `reds4_000`, `reds4_011`, `reds4_015`, `reds4_020` | 100 each | standard REDS4 held-out clips, 720p | EvTexture release v0.0 `test_sets_REDS4_h5.zip`, converted by `scripts/prepare_reds4.py`; no REDS4 frame trains or tunes any model |
+| external test | `reds4_000`, `reds4_011`, `reds4_015`, `reds4_020` | 100 each | standard REDS4 held-out clips, 720p; a four-clip subset of the official REDS validation distribution | EvTexture release v0.0 `test_sets_REDS4_h5.zip`, converted by `scripts/prepare_reds4.py`; no REDS4 frame trains or tunes any model |
+| external proxy | `vimeo90k_proxy_seq000` … `seq023` | 3 each | public Vimeo-90K triplet test shard, HR 448×256; LR 112×64 synthesized locally | `scripts/prepare_vimeo90k_proxy.py`; official septuplet SR test archive returned 403, so this proxy must not be labelled an official Vimeo SR test result |
 
 Training set = `bbb` + `sintel_a` = **88 frames** (`data/clips/train/HR`).
 
@@ -197,12 +215,13 @@ python -m src.prepare_data --video data/raw/trailer.mp4 --name sintel_b --frames
 python -m src.prepare_data --video "path\to\handheld.mp4" --name wild --frames 48 --start 8
 ```
 
-The course sample sets (REDS-sample, Vimeo-90K-LR) and the large Vimeo-90K training
-split are **not** included; the course downloads remain behind SSO in this
-environment. The public Vid4 and REDS4 held-out test benchmarks were added as
-external test data; no benchmark frame trains or tunes any model, and this
-limitation is stated in the report. The released OpenMMLab EDVR REDS checkpoint is
-used only as an external comparison row; a compatible PyTorch TecoGAN official
+The full official REDS validation set and the large Vimeo-90K training split are
+**not** included. REDS4 supplies a four-clip REDS validation subset; the official
+septuplet Vimeo-90K SR test archive was unreachable (HTTP 403), so the Vimeo table
+uses a public triplet test shard as an explicitly labelled held-out proxy with
+locally synthesized LR. No benchmark or proxy frame trains or tunes any model, and
+this limitation is stated in the report. The released OpenMMLab EDVR REDS checkpoint
+is used only as an external comparison row; a compatible PyTorch TecoGAN official
 checkpoint was not available from a verified source in this environment.
 
 ## 5. Train
@@ -267,11 +286,19 @@ python scripts/eval_vid4.py
 python scripts/prepare_reds4.py
 python scripts/eval_reds4.py
 
+# Vimeo-90K triplet proxy: decode the public triplet test shard, synthesize LR with
+# src.degradation.matlab_bicubic, then score the selected methods. The official
+# septuplet SR test archive was unreachable; do not treat these numbers as official
+# Vimeo SR test results.
+python scripts/prepare_vimeo90k_proxy.py
+python scripts/eval_vimeo90k_proxy.py
+
 # External EDVR reference: download the OpenMMLab REDS EDVR checkpoint separately,
-# set OFFICIAL_EDVR_CKPT to its local path, then score Vid4 and REDS4 without saving
-# prediction frames. Source: https://download.openmmlab.com/mmediting/restorers/edvr/edvrm_wotsa_x4_8x4_600k_reds_20200522-0570e567.pth
+# set OFFICIAL_EDVR_CKPT to its local path, then score Vid4, REDS4 and the proxy
+# without saving prediction frames. Source: https://download.openmmlab.com/mmediting/restorers/edvr/edvrm_wotsa_x4_8x4_600k_reds_20200522-0570e567.pth
 $env:OFFICIAL_EDVR_CKPT = "path\to\edvrm_wotsa_x4_8x4_600k_reds_20200522-0570e567.pth"
-python scripts/eval_official_edvr.py
+python scripts/eval_official_edvr.py --bench vimeo90k_proxy
+python scripts/eval_official_edvr.py --bench all
 
 # Part 2 inference (EDVR needs the clip LR directory, writes PNG frames)
 python -m src.run_vsr_models --model edvr --ckpt checkpoints/edvr_lite_x4.pth `
@@ -334,7 +361,7 @@ only directory the tables are built from.
 ## 8. Report / figures / videos
 
 ```powershell
-python scripts/make_report.py         # 6-page CVPR-style PDF (Chrome headless print)
+python scripts/make_report.py         # CVPR-style PDF, within the course 6-8 page range
 python scripts/make_final_figures.py  # pareto_*, part2_bars_*, qual_*
 python scripts/make_arch_figure.py    # fig_architecture.png
 python scripts/make_sr_videos.py      # results/videos/*.mp4
@@ -344,12 +371,12 @@ python scripts/make_sr_videos.py      # results/videos/*.mp4
 has no LaTeX distribution; the layout (two-column Times, 17 mm margins, full-width
 tables) follows the CVPR template.
 
-The GitHub link in the abstract is read from the `GITHUB_URL` environment variable
-(fallback: the `<your-account>` placeholder). Set it before building the report and
-the submission zip:
+The GitHub link in the abstract is read from the `GITHUB_URL` environment variable.
+For this submission the public repository is
+`https://github.com/ymyymy-666/aiaa3201-vsr`:
 
 ```powershell
-$env:GITHUB_URL="https://github.com/<your-account>/aiaa3201-vsr"
+$env:GITHUB_URL="https://github.com/ymyymy-666/aiaa3201-vsr"
 python scripts/make_report.py
 python scripts/make_submission.py   # -> results/aiaa3201-vsr-submission.zip
 ```
@@ -364,12 +391,14 @@ comment box.
 1. **Scale.** The project models use 88 training frames, 0.2–2.8 M parameters and
    one laptop GPU. No published paper metric is copied; the official EDVR row is
    produced by running the downloaded OpenMMLab checkpoint locally.
-2. **Data.** The course REDS-sample/Vimeo-LR clips and large Vimeo-90K training
-   split remain inaccessible. We added the public Vid4 and REDS4 held-out test
-   benchmarks; project models were not retrained on a large public benchmark.
-   The official EDVR checkpoint is a separate large-scale pretrained reference. The
-   released TecoGAN checkpoint (`https://github.com/thunil/TecoGAN`) is a TF1/FRVSR
-   recurrent checkpoint and was not converted to this PyTorch codebase.
+2. **Data.** The full official REDS validation set, large Vimeo-90K training split and
+   official septuplet SR test archive remain inaccessible. REDS4 is a four-clip REDS
+   validation subset; the Vimeo-90K table is a 24-triplet public proxy with locally
+   synthesized LR, not an official septuplet test result. Project models were not
+   retrained on a large public benchmark. The official EDVR checkpoint is a separate
+   large-scale pretrained reference. The released TecoGAN checkpoint
+   (`https://github.com/thunil/TecoGAN`) is a TF1/FRVSR recurrent checkpoint and was
+   not converted to this PyTorch codebase.
 3. **GAN.** TecoGAN-lite is undertrained and uses classical Farneback flow; both
    schedules lose to the L1 baseline, which is reported as a negative result rather
    than tuned away.

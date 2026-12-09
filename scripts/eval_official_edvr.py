@@ -5,6 +5,7 @@ EDVR checkpoint. Predictions are scored in memory; only metric CSVs are written.
 Frames are read one window at a time so REDS4's 100-frame 720p clips do not
 require holding the whole clip (and all HR frames) in RAM.
 """
+import argparse
 import csv
 import os
 import sys
@@ -22,6 +23,7 @@ from src.models.edvr_official import EDVROfficial  # noqa: E402
 BENCH = {
     'vid4': ['calendar', 'city', 'foliage', 'walk'],
     'reds4': ['000', '011', '015', '020'],
+    'vimeo90k_proxy': [f'seq{i:03d}' for i in range(24)],
 }
 METHOD = 'edvr_official'
 METRICS = ('psnr', 'ssim', 'lpips', 't_lpips', 'flicker')
@@ -42,6 +44,10 @@ def _read(frame_dir, name):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--bench', choices=['all', *BENCH], default='all')
+    args = ap.parse_args()
+    selected = list(BENCH) if args.bench == 'all' else [args.bench]
     if not os.path.exists(CKPT):
         raise FileNotFoundError(
             f'Official EDVR checkpoint not found at {CKPT}. Download it from {OFFICIAL_URL} '
@@ -53,7 +59,8 @@ def main():
     print(f'[official EDVR] missing={len(missing)} unexpected={len(unexpected)}', flush=True)
     pm = PerceptualMetrics(device)
 
-    for bench, clips in BENCH.items():
+    for bench in selected:
+        clips = BENCH[bench]
         aggregated = {k: 0.0 for k in METRICS}
         for clip in clips:
             tag = f'{bench}_{clip}'

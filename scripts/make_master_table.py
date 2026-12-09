@@ -32,12 +32,12 @@ def main():
     args = ap.parse_args()
 
     rows = {}
-    clips = ['sintel_b', 'wild', 'vid4', 'reds4']
+    clips = ['sintel_b', 'wild', 'vid4', 'reds4', 'vimeo90k_proxy']
     for clip in clips:
         paths = ([f'results/metrics/summary_{clip}.csv']
                  + glob.glob(f'results/frames_png/{clip}/*.csv')
                  + glob.glob(f'results/metrics/extra_*_{clip}.csv'))
-        if clip in ('vid4', 'reds4'):
+        if clip in ('vid4', 'reds4', 'vimeo90k_proxy'):
             paths.append(f'results/metrics/extra_{clip}.csv')
         for path in paths:
             if not os.path.exists(path):
