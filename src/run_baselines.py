@@ -37,6 +37,9 @@ def main():
     ap.add_argument('--scale', type=int, default=4)
     ap.add_argument('--skip_perceptual', action='store_true')
     ap.add_argument('--ext', default='jpg', help='frame dump format (jpg is lossy)')
+    ap.add_argument('--save_methods', default=None,
+                    help='comma-separated subset of methods to dump to frames; '
+                         'metrics are still computed for every method')
     args = ap.parse_args()
 
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -94,7 +97,10 @@ def main():
         edsr_flow_sec = time.time() - t_edsr_flow
         print(f'[edsr+flow] {edsr_flow_sec:.1f}s ({edsr_flow_sec/n*1000:.0f} ms/frame)')
 
+    save_set = None if args.save_methods is None else set(args.save_methods.split(','))
     for name, frames in methods.items():
+        if save_set is not None and name not in save_set:
+            continue
         save_frames(frames, os.path.join(args.out_dir, name), ext=args.ext, quality=95)
 
     # ---- metrics ----

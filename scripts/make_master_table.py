@@ -31,13 +31,13 @@ def main():
     args = ap.parse_args()
 
     rows = {}
-    clips = ['sintel_b', 'wild', 'vid4']
+    clips = ['sintel_b', 'wild', 'vid4', 'reds4']
     for clip in clips:
         paths = ([f'results/metrics/summary_{clip}.csv']
                  + glob.glob(f'results/frames_png/{clip}/*.csv')
                  + glob.glob(f'results/metrics/extra_*_{clip}.csv'))
-        if clip == 'vid4':
-            paths.append('results/metrics/extra_vid4.csv')
+        if clip in ('vid4', 'reds4'):
+            paths.append(f'results/metrics/extra_{clip}.csv')
         for path in paths:
             if not os.path.exists(path):
                 continue

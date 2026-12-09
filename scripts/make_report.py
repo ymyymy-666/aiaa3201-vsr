@@ -112,22 +112,24 @@ def table(rows, fid, clip, caption, label):
     return '\n'.join(lines)
 
 
-def table_vid4(rows):
-    """Average results on the external four-clip Vid4 benchmark."""
+def table_external(rows, dataset, label, dataset_name, clip_desc):
+    """Average results on an external standard benchmark."""
     methods = ['bicubic', 'edsr_lite', 'edvr_lite', 'tecogan_lite',
                'prefusion_t0.06', 'prepost_t0.06']
-    vals = {m: rows.get(('vid4', m)) for m in methods}
+    vals = {m: rows.get((dataset, m)) for m in methods}
     vals = {m: r for m, r in vals.items() if r}
+    if not vals:
+        return ''
     best = {'psnr': max(float(r['psnr']) for r in vals.values()),
             'ssim': max(float(r['ssim']) for r in vals.values()),
             'lpips': min(float(r['lpips']) for r in vals.values()),
             't_lpips': min(float(r['t_lpips']) for r in vals.values()),
             'flicker': min(float(r['flicker']) for r in vals.values())}
     lines = ['<table class="wide">',
-             '<caption><b>Table 3.</b> Unweighted average over the four standard '
-             'Vid4 held-out clips (calendar, city, foliage, walk). No Vid4 frame '
-             'was used for training. FD is omitted here; this benchmark compares '
-             'PSNR/SSIM, perceptual quality and temporal stability only.</caption>',
+             '<caption><b>Table %s.</b> Unweighted average over the external '
+             '%s held-out clips (%s). No benchmark frame was used for training. '
+             'FD is omitted here; this benchmark compares PSNR/SSIM, perceptual '
+             'quality and temporal stability only.</caption>' % (label, dataset_name, clip_desc),
              '<thead><tr><th>Method</th><th>PSNR&nbsp;&uarr;</th><th>SSIM&nbsp;&uarr;</th>'
              '<th>LPIPS&nbsp;&darr;</th><th>tLPIPS&nbsp;&darr;</th>'
              '<th>flicker&nbsp;&darr;</th></tr></thead><tbody>']
@@ -157,7 +159,7 @@ def table_impl():
     ]
     body = ''.join('<tr><td class="m">%s</td>%s</tr>' % (
         r[0], ''.join('<td>%s</td>' % c for c in r[1:])) for r in rows)
-    return ('<table class="wide"><caption><b>Table 4.</b> Model size, training budget '
+    return ('<table class="wide"><caption><b>Table 5.</b> Model size, training budget '
             'and inference cost per frame (ms, 4x upsampling, RTX 4060 Laptop). '
             'The flow-fusion row includes Farneback flow estimation on the CPU. '
             'The TecoGAN-lite discriminator adds 2.765 M parameters but is only '
@@ -180,7 +182,10 @@ def build():
     t_wild = table(rows, fid, 'wild',
                    'Self-captured handheld clip (48 frames, 720p in-the-wild). Same protocol as Table 1.',
                    '2')
-    t_vid4 = table_vid4(rows)
+    t_vid4 = table_external(rows, 'vid4', '3', 'Vid4',
+                            'calendar, city, foliage, walk; 34-49 frames each')
+    t_reds4 = table_external(rows, 'reds4', '4', 'REDS4',
+                             '000, 011, 015, 020; 100 frames each')
     t_impl = table_impl()
 
     html = f"""<!doctype html><html><head><meta charset="utf-8"><title>{TITLE}</title>
@@ -233,7 +238,7 @@ should be applied. The in-house methods are compared on identical clips with six
 metrics (PSNR, SSIM, LPIPS, temporal LPIPS, flicker and a Frechet distance,
 the latter in a small-sample diagonal form because a full-covariance FID is
 ill-posed at 40 frames), and selected methods are additionally averaged over
-the four standard Vid4 held-out clips; all numbers are measured on lossless PNG
+two external standard benchmarks, Vid4 and REDS4; all numbers are measured on lossless PNG
 outputs. Our central finding is that temporal fusion is
 not a universal win: fusing neighbours <i>before</i> upsampling improves both
 accuracy and temporal stability on the real handheld clip (+0.10 dB PSNR,
@@ -292,9 +297,10 @@ and a ping-pong loss so that warped consecutive outputs agree; its tLPIPS
 metric, which we adopt, measures exactly this. Flicker is a cheaper pixel-domain
 proxy of the same property.</p>
 <p><b>Datasets and metrics.</b> REDS [11] and Vimeo-90K [12] are the standard
-benchmarks; we could not download them within this project's storage and
-bandwidth budget and therefore evaluate on one synthetic clip and one
-self-captured clip, as the mandatory "wild video" requirement asks. SSIM [13],
+benchmarks; the full REDS/Vimeo training splits and course-supplied SSO clips
+were inaccessible in this environment. We therefore evaluate on the in-house
+synthetic and wild clips, plus public held-out Vid4 and REDS4 test clips; no
+external test frame was used for training or tuning. SSIM [13],
 LPIPS [14] and FID are used as distortion, perceptual and distribution metrics.
 Generative and flow-matching VSR (STAR [8], Pyramid Flow [9], flow matching
 [10]) and parameter-efficient adaptation with LoRA [15] define the current
@@ -363,8 +369,10 @@ of a Sintel segment, downsampled 4x. Test: (i) <i>sintel_b</i>, 40 frames at
 (ii) <i>wild</i>, 48 frames at 1280x720 from a handheld phone recording with
 rolling noise, motion blur and compression artefacts, our mandatory in-the-wild
 clip; (iii) the external standard <i>Vid4</i> benchmark, averaging four held-out
-clips (calendar, city, foliage, walk; 34-49 frames each). No Vid4 frame is
-used for training or tuning. The two in-house test clips and Vid4 share no
+clips (calendar, city, foliage, walk; 34-49 frames each); and (iv) the external
+<i>REDS4</i> benchmark, averaging four held-out REDS test clips (000, 011, 015,
+020; 100 frames each, 720p). Neither external benchmark frame is used for
+training or tuning. The two in-house test clips, Vid4 and REDS4 share no
 content with the training frames.</p>
 <p><b>Metrics.</b> PSNR and SSIM (11x11 Gaussian window, sigma 1.5 on the BT.601
 Y channel, <span class="mono">use_sample_covariance=False</span>, the BasicVSR
@@ -395,15 +403,15 @@ patch 256 (HR, i.e. 64 LR), batch 4, about 41 minutes. TecoGAN-lite trains at
 patch 96, batch 2, 3-frame sequences, L1 + 0.01 adversarial + 0.02 ping-pong
 for the 6 k run and L1 + 0.006 adversarial + 0.02 ping-pong for the 24 k run.
 The blender is a 3-layer CNN with 3 633 parameters, 3 000 iterations, patch 96,
-batch 8. Table 4 collects the resulting size and measured inference cost; all
+batch 8. Table 5 collects the resulting size and measured inference cost; all
 numbers are measured, not estimated.</p>
 
 {t_impl}
 
 <h2>5. Results and analysis</h2>
 <p><b>Main results.</b> Tables 1 and 2 report all sixteen variants on the two
-in-house test clips, Table 3 averages the selected methods on the external
-Vid4 benchmark; Figures 2 and 3 plot the accuracy/stability plane. Three
+in-house test clips, Tables 3 and 4 average the selected methods on the external
+Vid4 and REDS4 benchmarks; Figures 2 and 3 plot the accuracy/stability plane. Three
 observations organise the rest of this section: the CNN baseline is worth 4.5 dB
 on clean data and 0.7 dB on noisy data; the learned-alignment model adds a
 small but degradation-independent gain; and every fusion variant moves along a
@@ -417,12 +425,15 @@ comparable to published FID values.</p>
 {t_wild}
 
 {t_vid4}
-<p class="fnote">The Vid4 results confirm the same perceptual/temporal split:
-EDVR-lite reduces LPIPS from 0.528 to 0.405 while staying within 0.07 dB of
-bicubic PSNR, while pre-fusion and pre+post fusion lower flicker and tLPIPS at
-about 0.3-0.7 dB PSNR cost. No learned method beats bicubic on PSNR on this
-unseen external benchmark; this is consistent with the 88-frame training set
-being the binding constraint rather than a broken pipeline.</p>
+{t_reds4}
+<p class="fnote">The two external benchmarks show the same perceptual/temporal split, with a
+small distortion difference across datasets. On Vid4, EDVR-lite reduces LPIPS
+from 0.528 to 0.405 while staying within 0.07 dB of bicubic PSNR. On REDS4,
+EDVR-lite is +0.09 dB PSNR and best SSIM, and EDSR/EDVR reduce LPIPS from 0.481
+to about 0.365; pre-fusion and pre+post fusion again lower tLPIPS and flicker at
+about 1.1-1.5 dB PSNR cost. This mixed external behavior is consistent with the
+88-frame training set being the binding constraint rather than a broken
+pipeline.</p>
 
 <div class="fig"><img src="{o('pareto_sintel_b.png')}">
 <p class="cap"><b>Figure 2.</b> Accuracy (PSNR, vertical) versus temporal
@@ -545,8 +556,8 @@ trained on 88 frames; none of our numbers may be compared with published
 EDVR/TecoGAN/BasicVSR results, and we never do. (2) Data: the course-supplied
 REDS-sample and Vimeo-LR clips, the REDS/Vimeo-90K training splits, and the
 official pretrained checkpoints were inaccessible in this environment; we
-therefore added the external Vid4 four-clip benchmark as held-out test data, but
-did not retrain on a large public benchmark. (3) FID: full-covariance FID is
+therefore added the public Vid4 and REDS4 held-out test benchmarks, but did
+not retrain on a large public benchmark. (3) FID: full-covariance FID is
 mathematically ill-posed at 40-48 samples, so we report a diagonal-covariance
 Frechet distance and label it as such. (4) TecoGAN: the GAN is undertrained and
 uses classical flow; a learned flow estimator and a longer schedule on more data

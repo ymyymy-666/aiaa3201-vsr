@@ -1,0 +1,8 @@
+method,ms_per_frame
+bicubic,1.4
+lanczos,2.0
+edsr_lite,91.4
+temporal_avg,40.6
+flow_aligned,1115.7
+edsr_temporal,30.2
+edsr_flow,1159.8
