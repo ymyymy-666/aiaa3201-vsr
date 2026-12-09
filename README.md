@@ -179,7 +179,7 @@ $env:TORCH_HOME="C:\Users\asus\.cache\torch"
 | test | `sintel_b` | 40 (start 806) | 852×480 | held out, synthetic bicubic ×4 |
 | test | `wild` | 48 (start 8) | 1280×720 | handheld phone footage (mandatory wild clip) |
 | external test | `vid4_calendar`, `vid4_city`, `vid4_foliage`, `vid4_walk` | 41 / 34 / 49 / 47 | standard Vid4 held-out clips | converted to PNG by `scripts/prepare_vid4.py`; no Vid4 frame trains or tunes any model |
-| external test | `reds4_000`, `reds4_011`, `reds4_015`, `reds4_020` | 100 each | standard REDS4 held-out clips, 720p | converted to PNG by `scripts/prepare_reds4.py`; no REDS4 frame trains or tunes any model |
+| external test | `reds4_000`, `reds4_011`, `reds4_015`, `reds4_020` | 100 each | standard REDS4 held-out clips, 720p | EvTexture release v0.0 `test_sets_REDS4_h5.zip`, converted by `scripts/prepare_reds4.py`; no REDS4 frame trains or tunes any model |
 
 Training set = `bbb` + `sintel_a` = **88 frames** (`data/clips/train/HR`).
 
