@@ -564,8 +564,9 @@ local OpenMMLab EDVR REDS checkpoint is run directly and reported only as an
 external pretrained reference. (2) Data: the course-supplied REDS-sample and
 Vimeo-LR clips and the large Vimeo-90K training split remain inaccessible; we
 therefore added the public Vid4 and REDS4 held-out test benchmarks, but did
-not retrain on a large public benchmark. A verified PyTorch TecoGAN official
-checkpoint was not available. (3) FID: full-covariance FID is
+not retrain on a large public benchmark. The released TecoGAN checkpoint is a
+TF1/FRVSR recurrent checkpoint; it was not converted to this PyTorch codebase, so
+no official TecoGAN metric is copied or claimed. (3) FID: full-covariance FID is
 mathematically ill-posed at 40-48 samples, so we report a diagonal-covariance
 Frechet distance and label it as such. (4) TecoGAN: the GAN is undertrained and
 uses classical flow; a learned flow estimator and a longer schedule on more data

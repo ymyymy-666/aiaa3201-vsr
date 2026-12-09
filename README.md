@@ -367,8 +367,9 @@ comment box.
 2. **Data.** The course REDS-sample/Vimeo-LR clips and large Vimeo-90K training
    split remain inaccessible. We added the public Vid4 and REDS4 held-out test
    benchmarks; project models were not retrained on a large public benchmark.
-   The official EDVR checkpoint is a separate large-scale pretrained reference,
-   while TecoGAN has no verified compatible PyTorch checkpoint in this environment.
+   The official EDVR checkpoint is a separate large-scale pretrained reference. The
+   released TecoGAN checkpoint (`https://github.com/thunil/TecoGAN`) is a TF1/FRVSR
+   recurrent checkpoint and was not converted to this PyTorch codebase.
 3. **GAN.** TecoGAN-lite is undertrained and uses classical Farneback flow; both
    schedules lose to the L1 baseline, which is reported as a negative result rather
    than tuned away.

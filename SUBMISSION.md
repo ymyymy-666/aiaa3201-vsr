@@ -97,9 +97,9 @@ Reading of the ablation:
 ## 4. Limitations and next stage
 
 - 88 training frames and 0.2-2.8 M-parameter project models; no published paper metric
-  is copied. The local OpenMMLab EDVR REDS checkpoint is run directly and reported as
-  an external pretrained reference, while no compatible verified PyTorch TecoGAN official
-  checkpoint was available.
+  is copied. The local OpenMMLab EDVR REDS checkpoint is run directly and reported as an
+  external pretrained reference. The released TecoGAN checkpoint is a TF1/FRVSR recurrent
+  checkpoint and was not converted to this PyTorch codebase.
 - The course REDS-sample/Vimeo-LR clips and large Vimeo-90K training split remain behind
   SSO. The public Vid4 and REDS4 held-out benchmarks were added as external test data,
   but all project models were still trained only on the 88 local frames.
