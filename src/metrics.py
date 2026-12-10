@@ -76,16 +76,39 @@ class PerceptualMetrics:
             xb = torch.from_numpy(_to01(b)).permute(2, 0, 1)[None].float().to(self.device) * 2 - 1
             return float(self.model(xa, xb).item())
 
+    def _lpips_batch(self, imgs_a, imgs_b, chunk=2):
+        """Batched LPIPS; pairs are scored in the same order as the input lists."""
+        torch = self.torch
+        vals = []
+        for start in range(0, len(imgs_a), chunk):
+            end = min(start + chunk, len(imgs_a))
+            a = np.stack([_to01(x) for x in imgs_a[start:end]])
+            b = np.stack([_to01(x) for x in imgs_b[start:end]])
+            xa = torch.from_numpy(a).permute(0, 3, 1, 2).float().to(self.device) * 2 - 1
+            xb = torch.from_numpy(b).permute(0, 3, 1, 2).float().to(self.device) * 2 - 1
+            with torch.no_grad():
+                out = self.model(xa, xb).flatten().cpu().tolist()
+            vals.extend(out)
+            del a, b, xa, xb, out
+        return vals
+
     def sequence(self, preds, gts):
         """Returns (mean LPIPS, mean tLPIPS, flicker) for a whole sequence."""
         assert len(preds) == len(gts)
-        lp = [self.lpips(p, g) for p, g in zip(preds, gts)]
-        tl, flick = [], []
+        lp = self._lpips_batch(preds, gts)
+        warped_a, warped_b, flick = [], [], []
+        tl = []
         for i in range(1, len(preds)):
             g_prev = cv2.cvtColor(gts[i - 1], cv2.COLOR_RGB2GRAY)
             g_cur = cv2.cvtColor(gts[i], cv2.COLOR_RGB2GRAY)
             flow = _flow(g_prev, g_cur)
-            warped = warp(preds[i - 1], flow)
-            tl.append(self.lpips(warped, preds[i]))
-            flick.append(float(np.mean(np.abs(_to01(preds[i]) - _to01(warped)))))
+            w = warp(preds[i - 1], flow)
+            warped_a.append(w)
+            warped_b.append(preds[i])
+            flick.append(float(np.mean(np.abs(_to01(preds[i]) - _to01(w)))))
+            if len(warped_a) == 2:
+                tl.extend(self._lpips_batch(warped_a, warped_b))
+                warped_a, warped_b = [], []
+        if warped_a:
+            tl.extend(self._lpips_batch(warped_a, warped_b))
         return float(np.mean(lp)), float(np.mean(tl)) if tl else 0.0, float(np.mean(flick)) if flick else 0.0

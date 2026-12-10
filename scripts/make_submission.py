@@ -122,7 +122,7 @@ course 6-8 page range); the repository link is repeated at the end of the abstra
 - Code: src/ and scripts/, with setup, training, evaluation and metric definitions in README.md
 - Trained weights: checkpoints/ (EDSR-lite, EDVR-lite, TecoGAN-lite 6k and 24k, learned blender)
 - Metrics: results/metrics/master_table.md (16 in-house methods, separately evaluated official
-  EDVR reference, Vid4 / REDS4 / Vimeo triplet-proxy aggregates: PSNR, SSIM, LPIPS, FD, tLPIPS, flicker)
+  EDVR reference, Vid4 / official REDS validation / Vimeo triplet-proxy aggregates: PSNR, SSIM, LPIPS, FD, tLPIPS, flicker)
 - The Vimeo row is a locally degraded 24-triplet proxy; the official septuplet SR test archive
   was unreachable, so proxy numbers are not claimed as official Vimeo SR test results.
 - Processed SR videos: results/videos/ (per-method clips plus 6-column comparison videos

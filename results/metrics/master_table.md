@@ -64,6 +64,18 @@
 | prepost_t0.06 | Part 3: hybrid / pre-fusion | 25.08 | 0.6864 | 0.4206 | 0.2883 | 0.0793 |
 | tecogan_lite | Part 2: TecoGAN-lite | 25.02 | 0.6935 | 0.4220 | 0.3249 | 0.0924 |
 
+### redsval
+
+| method | family | PSNR | SSIM | LPIPS | tLPIPS | flicker |
+|---|---|---|---|---|---|---|
+| bicubic | interpolation | 26.41 | 0.7233 | 0.4835 | 0.3070 | 0.0943 |
+| edsr_lite | single-frame CNN | 26.35 | 0.7224 | 0.3782 | 0.3129 | 0.0926 |
+| edvr_lite | Part 2: EDVR-lite | 26.42 | 0.7241 | 0.3758 | 0.3127 | 0.0924 |
+| edvr_official | Official EDVR, REDS pretrained | 29.47 | 0.8475 | 0.2486 | 0.3223 | 0.1093 |
+| prefusion_t0.06 | Part 3: hybrid / pre-fusion | 24.73 | 0.6555 | 0.4606 | 0.2701 | 0.0753 |
+| prepost_t0.06 | Part 3: hybrid / pre-fusion | 25.14 | 0.6729 | 0.4372 | 0.2776 | 0.0770 |
+| tecogan_lite | Part 2: TecoGAN-lite | 25.34 | 0.6897 | 0.4322 | 0.3151 | 0.0904 |
+
 ### vimeo90k_proxy
 
 | method | family | PSNR | SSIM | LPIPS | tLPIPS | flicker |

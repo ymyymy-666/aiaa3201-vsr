@@ -16,6 +16,7 @@ import torch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+DATA_ROOT = os.environ.get('BENCH_DATA_ROOT', os.path.join(ROOT, 'data', 'clips'))
 
 from src.metrics import PerceptualMetrics, _flow, psnr, ssim, warp  # noqa: E402
 from src.models.edvr_official import EDVROfficial  # noqa: E402
@@ -23,6 +24,7 @@ from src.models.edvr_official import EDVROfficial  # noqa: E402
 BENCH = {
     'vid4': ['calendar', 'city', 'foliage', 'walk'],
     'reds4': ['000', '011', '015', '020'],
+    'redsval': [f'{i:03d}' for i in range(30)],
     'vimeo90k_proxy': [f'seq{i:03d}' for i in range(24)],
 }
 METHOD = 'edvr_official'
@@ -64,13 +66,13 @@ def main():
         aggregated = {k: 0.0 for k in METRICS}
         for clip in clips:
             tag = f'{bench}_{clip}'
-            lr_dir = os.path.join(ROOT, 'data', 'clips', tag, 'LR_x4')
-            gt_dir = os.path.join(ROOT, 'data', 'clips', tag, 'HR')
+            lr_dir = os.path.join(DATA_ROOT, tag, 'LR_x4')
+            gt_dir = os.path.join(DATA_ROOT, tag, 'HR')
             lr_names, gt_names = _names(lr_dir), _names(gt_dir)
             n = min(len(lr_names), len(gt_names))
 
-            psnr_vals, ssim_vals, lpips_vals = [], [], []
-            tlpips_vals, flicker_vals = [], []
+            psnr_vals, ssim_vals, flicker_vals = [], [], []
+            preds, gts, warped_preds = [], [], []
             prev_pred, prev_gt = None, None
 
             with torch.no_grad():
@@ -86,13 +88,14 @@ def main():
 
                     psnr_vals.append(psnr(pred, gt))
                     ssim_vals.append(ssim(pred, gt))
-                    lpips_vals.append(pm.lpips(pred, gt))
+                    preds.append(pred)
+                    gts.append(gt)
 
                     if prev_pred is not None:
                         flow = _flow(cv2.cvtColor(prev_gt, cv2.COLOR_RGB2GRAY),
                                       cv2.cvtColor(gt, cv2.COLOR_RGB2GRAY))
                         warped = warp(prev_pred, flow)
-                        tlpips_vals.append(pm.lpips(warped, pred))
+                        warped_preds.append(warped)
                         flicker_vals.append(float(np.mean(
                             np.abs(pred.astype(np.float32) / 255.0 -
                                    warped.astype(np.float32) / 255.0))))
@@ -100,6 +103,8 @@ def main():
                     prev_pred, prev_gt = pred, gt
                     del lr_window, x, y, pred, gt
 
+            lpips_vals = pm._lpips_batch(preds, gts)
+            tlpips_vals = pm._lpips_batch(warped_preds, preds[1:]) if warped_preds else []
             row = {
                 'psnr': float(np.mean(psnr_vals)),
                 'ssim': float(np.mean(ssim_vals)),

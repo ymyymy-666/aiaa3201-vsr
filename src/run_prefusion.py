@@ -92,30 +92,40 @@ def main():
                      image_residual=a.get('image_residual', True)).to(device).eval()
     model.load_state_dict(ck['state_dict'])
     pm = PerceptualMetrics('cuda')
+    skip_recheck = os.environ.get('SKIP_BASE_RECHECK') == '1'
+    skip_pred_save = os.environ.get('SKIP_PRED_SAVE') == '1'
+    base_frames = None
+    if not skip_recheck:
+        base_lr = _to01(np.stack(lrs))
+        base_frames = sr(model, base_lr, device)
 
-    base_lr = _to01(np.stack(lrs))
-    base_frames = sr(model, base_lr, device)
+    def score_frames(tag, frames):
+        if not skip_pred_save:
+            save_frames(frames, os.path.join(args.out_dir, tag), ext='png')
+        p = np.mean([psnr(x, y) for x, y in zip(frames, gt)])
+        s = np.mean([ssim(x, y) for x, y in zip(frames, gt)])
+        lp, tl, fk = pm.sequence(frames, gt)
+        print(f'{tag:22s} PSNR={p:6.2f} SSIM={s:.4f} LPIPS={lp:.4f} '
+              f'tLPIPS={tl:.4f} flicker={fk:.4f}')
+        with open(os.path.join(args.out_dir, f'{tag}.csv'), 'w') as f:
+            f.write('method,psnr,ssim,lpips,t_lpips,flicker\n')
+            f.write(f'{tag},{p:.3f},{s:.4f},{lp:.4f},{tl:.4f},{fk:.4f}\n')
 
     for tau in args.tau:
         fl = fused_lr(lrs, k=args.k, tau=tau)
         pre = sr(model, fl, device)
+        del fl
+        score_frames(f'prefusion_t{tau:g}', pre)
         conf = confidence_maps(lrs, k=args.k)
         # pre-fusion is stable but its detail comes from a smoothed LR frame;
         # post-fusion keeps the frame-wise detail.  Weight pre-fusion where the
         # LR frame agreed strongly, post-fusion where it did not.
         hyb = blend_maps(pre, post, conf)
-        for tag, frames in [(f'prefusion_t{tau:g}', pre),
-                            (f'prepost_t{tau:g}', hyb),
-                            ('edsr_recheck', base_frames)]:
-            save_frames(frames, os.path.join(args.out_dir, tag), ext='png')
-            p = np.mean([psnr(x, y) for x, y in zip(frames, gt)])
-            s = np.mean([ssim(x, y) for x, y in zip(frames, gt)])
-            lp, tl, fk = pm.sequence(frames, gt)
-            print(f'{tag:22s} PSNR={p:6.2f} SSIM={s:.4f} LPIPS={lp:.4f} '
-                  f'tLPIPS={tl:.4f} flicker={fk:.4f}')
-            with open(os.path.join(args.out_dir, f'{tag}.csv'), 'w') as f:
-                f.write('method,psnr,ssim,lpips,t_lpips,flicker\n')
-                f.write(f'{tag},{p:.3f},{s:.4f},{lp:.4f},{tl:.4f},{fk:.4f}\n')
+        del pre, conf
+        score_frames(f'prepost_t{tau:g}', hyb)
+        del hyb
+        if base_frames is not None:
+            score_frames('edsr_recheck', base_frames)
 
 
 if __name__ == '__main__':

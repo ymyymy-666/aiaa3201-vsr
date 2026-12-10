@@ -37,8 +37,9 @@ Test and external data:
 - Held-out Sintel segment B: 40 frames, synthetic bicubic ×4 degradation.
 - Self-captured handheld 720p clip `wild`: 48 frames, the mandatory in-the-wild video.
 - Public Vid4: calendar, city, foliage, walk; 34–49 frames each.
-- REDS4: clips 000, 011, 015, 020; 100 frames each, 720p. This is a four-clip subset
-  of the official REDS validation distribution, not the full 30-clip REDS validation set.
+- Official REDS validation: all 30 held-out clips 000–029; 100 frames each, HR
+  1280×720 and LR 320×180, bicubic ×4. Used for test-time scoring only; no validation
+  frame trains or tunes any model.
 - Vimeo-90K triplet proxy: 24 evenly spaced public held-out triplets, HR 448×256, LR
   112×64 synthesized locally with the MATLAB-style ×4 bicubic kernel.
 
@@ -49,15 +50,15 @@ therefore not be described as official Vimeo SR test results.
 ## 3. Results
 
 All numbers are ×4 upsampling against HR ground truth, computed on lossless PNG
-predictions. The full in-house table with FD and flicker, plus Vid4, REDS4 and proxy
-aggregates, is in `results/metrics/master_table.md` and in the report.
+predictions. The full in-house table with FD and flicker, plus Vid4, the official REDS
+validation set and proxy aggregates, is in `results/metrics/master_table.md` and in the report.
 
 | Dataset | Best PSNR | Best SSIM | Best LPIPS | Lowest tLPIPS | Lowest flicker |
 |---|---|---|---|---|---|
 | Sintel B | EDVR-lite, 34.07 | EDSR/blender, 0.9641 | EDVR-lite, 0.0648 | Pre-fusion LR, 0.0298 | Pre-fusion LR, 0.0128 |
 | Wild handheld | EDVR/pre+post, 26.60 | EDVR-lite, 0.8888 | EDVR-lite, 0.2218 | Pre-fusion LR, 0.0132 | Pre-fusion LR, 0.0049 |
 | Vid4 | Official EDVR, 24.76 | Official EDVR, 0.7876 | Official EDVR, 0.2808 | Pre-fusion LR, 0.0744 | Pre-fusion LR, 0.0316 |
-| REDS4 | Official EDVR, 29.62 | Official EDVR, 0.8616 | Official EDVR, 0.2369 | Pre-fusion LR, 0.2822 | Pre-fusion LR, 0.0777 |
+| Official REDS validation | Official EDVR, 29.47 | Official EDVR, 0.8475 | Official EDVR, 0.2486 | Pre-fusion LR, 0.2701 | Pre-fusion LR, 0.0753 |
 | Vimeo triplet proxy | EDVR-lite, 27.84 | EDVR-lite, 0.8382 | EDVR-lite, 0.2029 | Pre-fusion LR, 0.0769 | Pre-fusion LR, 0.0266 |
 
 Reading of the ablation:
@@ -78,9 +79,10 @@ Reading of the ablation:
 - 88 training frames and 0.2–2.8 M-parameter project models; no published paper metric
   is copied. The local OpenMMLab EDVR REDS checkpoint is run directly and reported as an
   external pretrained reference.
-- The full official REDS validation set, large Vimeo-90K training split and official
-  septuplet SR test archive were unavailable. REDS4 is only a REDS validation subset,
-  and the Vimeo table is a proxy with locally synthesized LR.
+- The large Vimeo-90K training split and the official septuplet SR test archive were
+  unavailable; the Vimeo table is a proxy with locally synthesized LR. The main REDS
+  evaluation uses the full official 30-clip validation set for test-time scoring only;
+  the older four-clip REDS4 numbers remain in the metric CSV as a historical subset.
 - The released TecoGAN checkpoint is a TF1/FRVSR recurrent checkpoint and was not
   converted to this PyTorch codebase; no official TecoGAN metric is copied or claimed.
 - FID is reported as a diagonal-covariance Fréchet distance on PCA-24 ResNet-18
@@ -93,7 +95,7 @@ Reading of the ablation:
 
 ```
 results/report/AIAA3201_VSR_report.pdf     CVPR-style report
-results/metrics/master_table.csv/.md        in-house methods, official EDVR reference, Vid4 / REDS4 / proxy aggregates
+results/metrics/master_table.csv/.md        in-house methods, official EDVR reference, Vid4 / REDS validation / proxy aggregates
 results/metrics/fid_sintel_b.csv, fid_wild.csv
 results/frames_png/<clip>/<method>/          lossless predictions used for every number
 results/figures_final/                      report figures (Pareto, bars, qualitative, architecture)

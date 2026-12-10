@@ -187,8 +187,12 @@ def build():
                    '2')
     t_vid4 = table_external(rows, 'vid4', '3', 'Vid4',
                             'calendar, city, foliage, walk; 34-49 frames each')
-    t_reds4 = table_external(rows, 'reds4', '4', 'REDS4',
-                             '000, 011, 015, 020; 100 frames each')
+    t_redsval = table_external(rows, 'redsval', '4', 'official REDS validation',
+                               '30 held-out clips 000-029; 100 frames each, '
+                               'HR 1280x720 and LR 320x180',
+                               'This benchmark uses the full official REDS validation '
+                               'distribution for test-time scoring only; no validation '
+                               'frame was used for training or tuning.')
     t_proxy = table_external(
         rows, 'vimeo90k_proxy', '5', 'Vimeo-90K triplet proxy',
         '24 evenly spaced held-out triplets; HR 448x256, LR synthesized at 112x64 '
@@ -248,8 +252,8 @@ should be applied. The in-house methods are compared on identical clips with six
 metrics (PSNR, SSIM, LPIPS, temporal LPIPS, flicker and a Frechet distance,
 the latter in a small-sample diagonal form because a full-covariance FID is
 ill-posed at 40 frames), and selected methods are additionally averaged over
-the external Vid4 and REDS4 benchmarks and a held-out Vimeo-90K triplet proxy; all numbers
-are measured on lossless PNG outputs. Our central finding is that temporal fusion is
+the external Vid4 benchmark, the full official REDS validation set, and a held-out
+Vimeo-90K triplet proxy; all numbers are measured on lossless PNG outputs. Our central finding is that temporal fusion is
 not a universal win: fusing neighbours <i>before</i> upsampling improves both
 accuracy and temporal stability on the real handheld clip (+0.10 dB PSNR,
 tLPIPS 0.0468 to 0.0132) but costs 0.65 dB on the clean synthetic clip, where
@@ -307,13 +311,16 @@ and a ping-pong loss so that warped consecutive outputs agree; its tLPIPS
 metric, which we adopt, measures exactly this. Flicker is a cheaper pixel-domain
 proxy of the same property.</p>
 <p><b>Datasets and metrics.</b> REDS [11] and Vimeo-90K [12] are the standard
-benchmarks. REDS4 is a four-clip subset of the official REDS validation distribution;
-the full official septuplet Vimeo-90K SR test archive was unreachable (HTTP 403), so we
-used a public triplet test shard only as an explicitly labelled held-out distribution
-proxy, with locally synthesized LR. We evaluate on in-house synthetic and wild
-clips, plus public held-out Vid4 and REDS4 test clips and that proxy. A released OpenMMLab
-EDVR checkpoint trained on REDS is included only as an external comparison row;
-none of our trained models uses external test frames for training or tuning.
+benchmarks. Our main REDS evaluation uses the full official REDS validation distribution
+(30 clips, 100 frames each, HR 1280x720 and LR 320x180) for test-time scoring only;
+the older four-clip REDS4 subset is retained only as a historical row in the metric
+CSV. The full official septuplet Vimeo-90K SR test archive was unreachable (HTTP 403),
+so we used a public triplet test shard only as an explicitly labelled held-out
+distribution proxy, with locally synthesized LR. We evaluate on in-house synthetic and
+wild clips, plus public held-out Vid4 clips, the official REDS validation set and that
+proxy. A released OpenMMLab EDVR checkpoint trained on REDS is included only as an
+external comparison row; none of our trained models uses external test frames for
+training or tuning.
 SSIM [13],
 LPIPS [14] and FID are used as distortion, perceptual and distribution metrics.
 Generative and flow-matching VSR (STAR [8], Pyramid Flow [9], flow matching
@@ -384,14 +391,15 @@ of a Sintel segment, downsampled 4x. Test: (i) <i>sintel_b</i>, 40 frames at
 (ii) <i>wild</i>, 48 frames at 1280x720 from a handheld phone recording with
 rolling noise, motion blur and compression artefacts, our mandatory in-the-wild
 clip; (iii) the external standard <i>Vid4</i> benchmark, averaging four held-out
-clips (calendar, city, foliage, walk; 34-49 frames each); (iv) the external
-<i>REDS4</i> benchmark, averaging four held-out REDS validation clips (000, 011, 015,
-020; 100 frames each, 720p); and (v) a <i>Vimeo-90K triplet proxy</i>, averaging 24
+clips (calendar, city, foliage, walk; 34-49 frames each); (iv) the full official
+<i>REDS validation</i> set, averaging all 30 held-out clips (000-029; 100 frames each,
+HR 1280x720 and LR 320x180, bicubic x4); and (v) a <i>Vimeo-90K triplet proxy</i>, averaging 24
 evenly spaced public held-out triplets (HR 448x256; LR 112x64 synthesized with our
 MATLAB-style x4 bicubic kernel). The official septuplet Vimeo SR test archive was
 unreachable, and Table 5 is labelled as a proxy rather than an official Vimeo SR test
 result. Neither external benchmark nor proxy frame is used for training or tuning. The
-two in-house test clips, Vid4, REDS4 and the proxy share no content with training frames.</p>
+two in-house test clips, Vid4, the REDS validation set and the proxy share no content
+with training frames.</p>
 <p><b>Metrics.</b> PSNR and SSIM (11x11 Gaussian window, sigma 1.5 on the BT.601
 Y channel, <span class="mono">use_sample_covariance=False</span>, the BasicVSR
 convention); LPIPS with the AlexNet backbone; temporal LPIPS, i.e. LPIPS between
@@ -428,8 +436,8 @@ numbers are measured, not estimated.</p>
 
 <h2>5. Results and analysis</h2>
 <p><b>Main results.</b> Tables 1 and 2 report all sixteen variants on the two
-in-house test clips, Tables 3-5 average the selected methods on Vid4, REDS4 and the
-Vimeo triplet proxy; Figures 2 and 3 plot the accuracy/stability plane. Three
+in-house test clips, Tables 3-5 average the selected methods on Vid4, the official
+REDS validation set and the Vimeo triplet proxy; Figures 2 and 3 plot the accuracy/stability plane. Three
 observations organise the rest of this section: the CNN baseline is worth 4.5 dB
 on clean data and 0.7 dB on noisy data; the learned-alignment model adds a
 small but degradation-independent gain; and every fusion variant moves along a
@@ -443,16 +451,18 @@ comparable to published FID values.</p>
 {t_wild}
 
 {t_vid4}
-{t_reds4}
+{t_redsval}
 {t_proxy}
 <p class="fnote">The benchmarks and proxy show the same perceptual/temporal split, with a
 small distortion difference across datasets. On Vid4, EDVR-lite reduces LPIPS
-from 0.528 to 0.405 while staying within 0.07 dB of bicubic PSNR. On REDS4,
-EDVR-lite is +0.09 dB over bicubic PSNR, and EDSR/EDVR reduce LPIPS from 0.481
-to about 0.365; pre-fusion and pre+post fusion again lower tLPIPS and flicker at
-about 1.1-1.5 dB PSNR cost. The REDS-pretrained EDVR reference leads PSNR, SSIM
-and LPIPS on Vid4 and REDS4, confirming the expected gap created by large-scale
-pretraining. On the Vimeo triplet proxy, however, the same official reference
+from 0.528 to 0.405 while staying within 0.07 dB of bicubic PSNR. On the official
+REDS validation set, EDVR-lite matches bicubic PSNR (26.42 vs 26.41 dB) and cuts
+LPIPS from 0.484 to 0.376; pre-fusion and pre+post fusion again lower tLPIPS
+(0.270 / 0.278 vs 0.307 bicubic) and flicker (0.075 / 0.077 vs 0.094) at about
+1.3-1.7 dB PSNR cost. The REDS-pretrained EDVR reference leads PSNR, SSIM and
+LPIPS on Vid4 and on the REDS validation set (29.47 dB, 0.8475 SSIM, 0.2486 LPIPS
+on REDS validation), confirming the expected gap created by large-scale pretraining,
+though its warped-frame tLPIPS and flicker are not the lowest. On the Vimeo triplet proxy, however, the same official reference
 does not lead: our EDVR-lite reaches 27.84 dB versus 23.19 dB for the official
 checkpoint, while pre-fusion still gives the lowest tLPIPS (0.0769) and flicker
 (0.0266). Because the proxy LR was synthesized locally and the official septuplet
@@ -582,10 +592,11 @@ is structured (bicubic kernel) or unstructured (sensor noise).</p>
 parameters trained on 88 frames; we do not copy published paper metrics. The
 local OpenMMLab EDVR REDS checkpoint is run directly and reported only as an
 external pretrained reference. (2) Data: the large Vimeo-90K training split and
-official septuplet SR test archive were unavailable; REDS4 is only a four-clip
-REDS validation subset, and the 24-triplet Vimeo table is a locally degraded proxy,
-not an official septuplet test result. We added public Vid4 and REDS4 held-out
-benchmarks, but did not retrain on a large public benchmark. The released TecoGAN
+official septuplet SR test archive were unavailable; the 24-triplet Vimeo table is a
+locally degraded proxy, not an official septuplet test result. Our main REDS evaluation
+uses the full official 30-clip validation set; the four-clip REDS4 numbers remain in
+the metric CSV as a historical subset but are not reported as a main result. We did
+not retrain on any large public benchmark. The released TecoGAN
 checkpoint is a TF1/FRVSR recurrent checkpoint; it was not converted to this
 PyTorch codebase, so no official TecoGAN metric is copied or claimed. (3) FID: full-covariance FID is
 mathematically ill-posed at 40-48 samples, so we report a diagonal-covariance
