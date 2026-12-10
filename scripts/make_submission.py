@@ -119,7 +119,10 @@ GitHub repository (public): {url}
 The report is results/report/AIAA3201_VSR_report.pdf (CVPR two-column style, within the
 course 6-8 page range); the repository link is repeated at the end of the abstract, as required.
 
-- Code: src/ and scripts/, with setup, training, evaluation and metric definitions in README.md
+- Source code: public GitHub repository above (src/ and scripts/, setup, training,
+  evaluation and metric definitions in README.md). Per the course requirement, raw code
+  files are NOT included in this ZIP; the archive contains the report, metrics, figures,
+  videos and trained weights only.
 - Trained weights: checkpoints/ (EDSR-lite, EDVR-lite, TecoGAN-lite 6k and 24k, learned blender)
 - Metrics: results/metrics/master_table.md (16 in-house methods, separately evaluated official
   EDVR reference, Vid4 / official REDS validation / Vimeo triplet-proxy aggregates: PSNR, SSIM, LPIPS, FD, tLPIPS, flicker)
@@ -133,6 +136,12 @@ course 6-8 page range); the repository link is repeated at the end of the abstra
     with open(os.path.join(STAGE, 'SUBMISSION_COMMENT.txt'), 'w', encoding='utf-8') as f:
         f.write(comment)
 
+    # Course requirement: code lives in the public GitHub repository; raw source
+    # files are not packed into the submission ZIP. The staged repository keeps
+    # src/ and scripts/ for Git, but the archive excludes them and any script.
+    CODE_DIRS = ('src', 'scripts')
+    CODE_SUFFIX = ('.py', '.ps1', '.sh')
+
     if os.path.exists(ZIP):
         os.remove(ZIP)
     with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
@@ -140,6 +149,10 @@ course 6-8 page range); the repository link is repeated at the end of the abstra
             dirs[:] = [d for d in dirs if d != '.git']
             for name in files:
                 p = os.path.join(base, name)
+                rel = os.path.relpath(p, STAGE).replace('\\', '/')
+                top = rel.split('/')[0]
+                if top in CODE_DIRS or name.endswith(CODE_SUFFIX):
+                    continue
                 arc = os.path.relpath(p, os.path.dirname(STAGE))
                 z.write(p, arc)
 
